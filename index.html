@@ -1117,6 +1117,9 @@ body.greentop.herotop::before { background: transparent; }
 .seg { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 12; background: var(--bg); padding-top: 8px;
   margin-left: calc(-1 * var(--inset-l)); margin-right: calc(-1 * var(--inset-r)); padding-left: var(--inset-l); padding-right: var(--inset-r); scroll-padding-inline: var(--inset-l) var(--inset-r); }
 .seg.fade { -webkit-mask-image: none; mask-image: none; }
+/* 연한 선을 탭 버튼 아래에 깔아서, 선택된 탭의 검정 밑줄이 그 선 위에 겹치게 */
+.seg { border-bottom: 0; padding-bottom: 0; box-shadow: inset 0 -1px 0 var(--list-line); }
+.seg button { padding-bottom: 10px; }
 .edbody .fld :is(input, textarea):focus-visible, .edbody .ingrow input:focus-visible, .edbody :is(input, textarea):focus { box-shadow: none; outline: none; }
 .cookbar { bottom: 0; width: 100%; max-width: 560px; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; background: rgb(255 255 255 / .94); padding: 12px max(20px, env(safe-area-inset-right, 0px)) max(14px, calc(env(safe-area-inset-bottom, 0px) - 8px)) max(20px, env(safe-area-inset-left, 0px)); }
 .cookbar .btn { min-height: 50px; padding: 8px 22px; border-radius: 14px; }
@@ -1532,7 +1535,7 @@ window.addEventListener('popstate', e => {
   if (!st.hs && S.tab === 'shop') { keepScroll(); S.tab = 'home'; render(true); }
 });
 /* remember the last screen for a few hours, so coming back from a recipe site or a reload lands where you left */
-const BUILD = '12.07-14 · Glass 4.2';
+const BUILD = '12.07-17 · Glass 4.2';
 const BOOK_WORDMARK = "Hohohaha's\nRecipe Book";
 /* a read-only copy for sharing carries its recipes and photos in window.HOHO_VIEW */
 const VIEW = window.HOHO_VIEW || null;
@@ -2402,7 +2405,10 @@ function aiBlock() {
   for (const it of S.ai.items) box.append(aiCard(it));
   return box;
 }
-function aiPrompt() {
+/* 홈 추천: 3가지를 한 번에 만들면 다 끝날 때까지 기다려야 해서 느려요.
+   종류를 나눠 1가지씩 동시에 부탁하고, 먼저 온 것부터 바로 보여 줘요. */
+const AI_SLOTS = ['한식', '양식', '일식 또는 중식'];
+function aiPrompt(slot) {
   const mine = S.recipes.map(r => r.title).filter(Boolean).slice(0, 120);
   return [
     '너는 한국 가정집 부엌을 돕는 요리 도우미야.',
@@ -2410,30 +2416,44 @@ function aiPrompt() {
     S.staples ? '집에 항상 있어서 따로 살 필요 없는 재료와 양념: ' + PANTRY.join(', ') : '기본 양념도 따로 있다고 가정하지 마.',
     mine.length ? '이미 레시피북에 있는 요리(추천하지 마): ' + mine.join(', ') : '',
     '',
-    '위 재료를 최대한 많이 쓰고, 더 사야 할 재료는 적은 집밥 요리를 3가지 추천해 줘. 서로 다른 종류(한식, 일식, 중식, 양식)면 좋아.',
+    '위 재료를 최대한 많이 쓰고, 더 사야 할 재료는 적은 집밥 요리를 1가지만 추천해 줘. 종류: ' + slot + '.',
     '분량은 2인분 기준, 재료 이름은 한국 마트에서 쓰는 이름으로 짧게.',
-    '오직 JSON 배열 하나로만 답해. 각 항목 형식:',
+    '오직 JSON 객체 하나로만 답해. 형식:',
     '{"title":"요리 이름","category":"한식|일식|중식|양식|기타","minutes":20,"servings":2,"ingredients":[{"name":"계란","amount":"3개"}],"steps":["한 단계씩 짧은 문장"]}',
     'steps는 6단계 이내로, 설명 없이 JSON만.',
   ].join('\n');
 }
+function aiErrMsg(e) {
+  const c = e && e.code;
+  if (c === 'cancelled') return '';
+  if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(c)) { S.sample = null; return 'AI 추천을 쓸 수 없어요. 만개의레시피 검색을 이용해 주세요.'; }
+  if (c === 'rate_limited') return LIMIT_MSG;
+  if (c === 'invalid_json') return '답을 읽지 못했어요. 한 번 더 눌러 주세요.';
+  return '추천을 받지 못했어요. 잠시 후 다시 해 주세요.';
+}
 async function askAI() {
   if (!S.sample || S.ai.busy) return;
-  aiCtl = new AbortController();
-  S.ai = { busy: true, items: [], toks: S.fridge.slice(), status: '냉장고 재료로 새 요리를 찾는 중이에요…' };
+  const ctl = aiCtl = new AbortController();
+  const ai = S.ai = { busy: true, items: [], toks: S.fridge.slice(), status: '냉장고 재료로 새 요리를 찾는 중이에요…' };
   render();
-  try {
-    const out = await S.sample.json(aiPrompt(), { signal: aiCtl.signal, cache: false });
-    const items = (Array.isArray(out) ? out : (out && Array.isArray(out.recipes) ? out.recipes : [])).filter(x => x && typeof x.title === 'string').slice(0, 6);
-    S.ai.items = items; S.ai.status = items.length ? '' : '추천을 만들지 못했어요. 다시 눌러 주세요.';
-  } catch (e) {
-    const c = e && e.code;
-    if (c === 'cancelled') S.ai.status = '';
-    else if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(c)) { S.sample = null; S.ai.status = 'AI 추천을 쓸 수 없어요. 만개의레시피 검색을 이용해 주세요.'; }
-    else if (c === 'rate_limited') S.ai.status = LIMIT_MSG;
-    else if (c === 'invalid_json') S.ai.status = '답을 읽지 못했어요. 한 번 더 눌러 주세요.';
-    else S.ai.status = '추천을 받지 못했어요. 잠시 후 다시 해 주세요.';
-  } finally { S.ai.busy = false; aiCtl = null; if (S.tab === 'home' && !S.detailId) render(); }
+  let lastErr = null;
+  const one = async slot => {
+    try {
+      const out = await S.sample.json(aiPrompt(slot), { signal: ctl.signal, cache: false });
+      if (ctl.signal.aborted || S.ai !== ai) return;
+      const list = (Array.isArray(out) ? out : out && Array.isArray(out.recipes) ? out.recipes : [out]).filter(x => x && typeof x.title === 'string' && x.title.trim());
+      const it = list.find(x => !ai.items.some(y => y.title.trim() === x.title.trim()));
+      if (!it) return;
+      ai.items.push(it);
+      ai.status = ai.items.length < AI_SLOTS.length ? '다른 요리도 찾는 중이에요…' : '';
+      if (S.tab === 'home' && !S.detailId) render();
+    } catch (e) { lastErr = e; }
+  };
+  await Promise.all(AI_SLOTS.map(one));
+  if (S.ai !== ai) return;
+  ai.status = ai.items.length ? '' : (lastErr ? aiErrMsg(lastErr) : '추천을 만들지 못했어요. 다시 눌러 주세요.');
+  ai.busy = false; if (aiCtl === ctl) aiCtl = null;
+  if (S.tab === 'home' && !S.detailId) render();
 }
 function aiCard(it, toks, sim) {
   toks = toks || S.ai.toks;
@@ -2928,9 +2948,11 @@ const sampleShim = {
     if (sig?.aborted) throw { code: 'cancelled' };
     opts.onRequest?.();
     const text = await new Promise((resolve, reject) => {
-      const abort = () => reject({ code: 'cancelled' });
+      let done = false, pending = 0, hedge = null;
+      const finish = () => { done = true; clearTimeout(hedge); sig?.removeEventListener('abort', abort); };
+      const abort = () => { if (!done) { finish(); reject({ code: 'cancelled' }); } };
       sig?.addEventListener('abort', abort, { once: true });
-      call('ai', prompt, imgs).then(resolve, e => {
+      const fail = e => {
         const m = String((e && e.message) || '');
         if (/AI_BUDGET/.test(m)) { LIMIT_MSG = '오늘 AI 무료 한도를 다 썼어요. ' + resetWhen() + '부터 다시 쓸 수 있어요.'; reject({ code: 'rate_limited' }); }
         else if (/NO_KEY/.test(m)) reject({ code: 'not_granted' });
@@ -2938,7 +2960,15 @@ const sampleShim = {
         else if (/AI_BUSY/.test(m)) { LIMIT_MSG = '지금은 AI가 붐벼요. 1분쯤 뒤에 다시 눌러 주세요.'; reject({ code: 'rate_limited' }); }
         else if (/AI_EMPTY/.test(m)) reject({ code: 'empty_completion' });
         else reject({ code: 'upstream_error' });
-      }).finally(() => sig?.removeEventListener('abort', abort));
+      };
+      /* 서버가 가끔 답을 몇 분씩 붙잡고 있어요. 한참 답이 없으면 같은 질문을 한 번 더 보내고,
+         둘 중 먼저 온 답을 써요. 끊지는 않아요(그만두는 건 '멈추기'로만). */
+      const fire = () => {
+        pending++;
+        call('ai', prompt, imgs).then(v => { if (!done) { finish(); resolve(v); } }, e => { if (!done && --pending === 0) { finish(); fail(e); } });
+      };
+      fire();
+      hedge = setTimeout(() => { if (!done) fire(); }, opts.hedge || (imgs.length ? 45000 : 20000));
     });
     return parseJsonLoose(text);
   },
