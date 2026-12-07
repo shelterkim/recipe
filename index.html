@@ -1106,6 +1106,11 @@ body.viewonly .detail { padding-bottom: calc(40px + env(safe-area-inset-bottom, 
 .shopgo { margin-top: 18px; gap: 6px; }
 .logout-group { margin-top: 28px; }
 body.greentop.herotop::before { background: transparent; }
+.inglist li:last-child { border-bottom: 0; }
+.row { grid-template-columns: 58px minmax(0, 1fr); gap: 14px; padding: 14px 0; min-height: 86px; }
+.row .info { gap: 5px; }
+.cat-tile { grid-template-columns: 44px minmax(0, 1fr) auto; }
+.seg { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 12; background: var(--bg); padding-top: 8px; }
 .cookbar { bottom: 0; width: 100%; max-width: 560px; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; background: rgb(255 255 255 / .94); padding: 12px max(20px, env(safe-area-inset-right, 0px)) max(14px, calc(env(safe-area-inset-bottom, 0px) - 8px)) max(20px, env(safe-area-inset-left, 0px)); }
 .cookbar .btn { min-height: 50px; padding: 8px 22px; border-radius: 14px; }
 .logout-group .cell { justify-content: center; font-weight: 500; }
@@ -1456,12 +1461,12 @@ function matchRow(r, s) {
     h('div', { class: 'info' },
       h('div', { class: 't', text: r.title || '이름 없는 요리' }),
       h('div', { class: 'meta' }, h('b', { class: ready ? 'go' : 'need', text: ready ? '바로 가능' : s.missing.length + '가지 부족' }),
-        ready ? null : h('span', { text: s.missing.slice(0, 3).join(', ') + (s.missing.length > 3 ? ' 외 ' + (s.missing.length - 3) : '') }))), icon('next'));
+        ready ? null : h('span', { text: s.missing.slice(0, 3).join(', ') + (s.missing.length > 3 ? ' 외 ' + (s.missing.length - 3) : '') }))));
 }
 function recipeRow(r, extra) {
   return h('button', { class: 'row', type: 'button', onclick: () => openDetail(r.id) },
     thumb(r),
-    h('div', { class: 'info' }, h('div', { class: 't', text: r.title || '이름 없는 요리' }), extra || metaLine(r)), icon('next'));
+    h('div', { class: 'info' }, h('div', { class: 't', text: r.title || '이름 없는 요리' }), extra || metaLine(r)));
 }
 function lt(title, sub, wordmark) { return h('header', { class: 'lt' }, h('div', null, h('h1', { class: wordmark ? 'wordmark' : null, text: title }), sub ? h('p', { text: sub }) : null)); }
 function metaLine(r) {
@@ -1512,7 +1517,7 @@ window.addEventListener('popstate', e => {
   if (!st.hs && S.tab === 'shop') { keepScroll(); S.tab = 'home'; render(true); }
 });
 /* remember the last screen for a few hours, so coming back from a recipe site or a reload lands where you left */
-const BUILD = '12.07-7 · Glass 4.2';
+const BUILD = '12.07-9 · Glass 4.2';
 const BOOK_WORDMARK = "Hohohaha's\nRecipe Book";
 /* a read-only copy for sharing carries its recipes and photos in window.HOHO_VIEW */
 const VIEW = window.HOHO_VIEW || null;
@@ -1561,9 +1566,9 @@ $('#tabAdd').addEventListener('click', () => {
   if (!S.sample) { openEditor(null); return; }
   sheet([
     h('div', { class: 'grp add-actions' },
-      h('button', { type: 'button', onclick: () => { closeSheet(); openEditor(null); } }, propIcon('write'), '직접 쓰기', icon('next')),
-      h('button', { type: 'button', onclick: () => { closeSheet(); openImporter('text'); } }, propIcon('import'), '글·캡처에서 가져오기', icon('next')),
-      S.sampleLimits && S.sampleLimits.images ? h('button', { type: 'button', onclick: () => { closeSheet(); openImporter('photo'); } }, propIcon('camera'), '요리 사진으로 찾기', icon('next')) : null),
+      h('button', { type: 'button', onclick: () => { closeSheet(); openEditor(null); } }, propIcon('write'), '직접 쓰기'),
+      h('button', { type: 'button', onclick: () => { closeSheet(); openImporter('text'); } }, propIcon('import'), '글·캡처에서 가져오기'),
+      S.sampleLimits && S.sampleLimits.images ? h('button', { type: 'button', onclick: () => { closeSheet(); openImporter('photo'); } }, propIcon('camera'), '요리 사진으로 찾기') : null),
     h('div', { class: 'grp' }, h('button', { class: 'bold', type: 'button', onclick: closeSheet }, '취소'))]);
 });
 
@@ -2042,7 +2047,7 @@ function searchResults() {
       frag.append(h('h2', { class: 'cat-heading', text: '요리 분류' }));
       frag.append(h('div', { class: 'cat-tiles' }, CATS.map(c => h('button', { class: 'cat-tile', type: 'button', onclick: () => { S.cat = c; go('recipes'); } },
         h('span', { class: 'cat-icon' }, foodProp(c)), h('b', { text: c }),
-        h('span', { text: S.recipes.filter(r => r.category === c).length + '가지' }), icon('next')))));
+        h('span', { text: S.recipes.filter(r => r.category === c).length + '가지' })))));
       const counts = new Map();
       S.recipes.forEach(r => new Set(ingNames(r).filter(n => !isStaple(n)).map(n => n.trim())).forEach(n => counts.set(n, (counts.get(n) || 0) + 1)));
       const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 14);
