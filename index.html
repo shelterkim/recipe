@@ -1104,6 +1104,11 @@ body.viewonly .detail { padding-bottom: calc(40px + env(safe-area-inset-bottom, 
 .hero-home .magnet { font-weight: 450; }
 .hero-home .hero-top p { margin-top: 14px; }
 .shopgo { margin-top: 18px; gap: 6px; }
+.logout-group { margin-top: 28px; }
+body.greentop.herotop::before { background: transparent; }
+.cookbar { bottom: 0; width: 100%; max-width: 560px; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; background: rgb(255 255 255 / .94); padding: 12px max(20px, env(safe-area-inset-right, 0px)) max(14px, calc(env(safe-area-inset-bottom, 0px) - 8px)) max(20px, env(safe-area-inset-left, 0px)); }
+.cookbar .btn { min-height: 50px; padding: 8px 22px; border-radius: 14px; }
+.logout-group .cell { justify-content: center; font-weight: 500; }
 .shopgo svg { width: 13px; height: 13px; }
 .actionsheet .sheetlink { display: flex; align-items: center; justify-content: center; gap: 6px; height: 54px; color: var(--fg); font-size: 16px; text-decoration: none; border-top: 1px solid var(--line); }
 .actionsheet .sheetlink svg { width: 13px; height: 13px; color: var(--muted); }
@@ -1488,7 +1493,7 @@ function go(tab) {
 }
 function openDetail(id) { keepScroll(); S.detailId = id; render(true); }
 /* remember the last screen for a few hours, so coming back from a recipe site or a reload lands where you left */
-const BUILD = '12.07-2 · Glass 4.2';
+const BUILD = '12.07-4 · Glass 4.2';
 const BOOK_WORDMARK = "Hohohaha's\nRecipe Book";
 /* a read-only copy for sharing carries its recipes and photos in window.HOHO_VIEW */
 const VIEW = window.HOHO_VIEW || null;
@@ -1848,8 +1853,15 @@ function viewGate() {
     h('div', { class: 'search gate-field' }, icon('lock'), inp), err, btn,
     S.viewUrl ? h('a', { class: 'btn tonal block gate-view', href: S.viewUrl, target: '_top' }, '그냥 둘러볼게요') : null);
 }
+function syncTop() {
+  const hero = !S.gate && !S.detailId && S.tab === 'home' ? document.querySelector('.hero-home') : null;
+  document.body.classList.toggle('herotop', !!hero && hero.getBoundingClientRect().bottom > 90);
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.setAttribute('content', hero ? '#16161a' : '#ffffff');
+}
+window.addEventListener('scroll', syncTop, { passive: true });
 function render(navigated) {
-  if (S.gate) { $('#view').replaceChildren(viewGate()); $('#tabbar').hidden = true; document.body.classList.remove('greentop'); return; }
+  if (S.gate) { syncTop(); $('#view').replaceChildren(viewGate()); $('#tabbar').hidden = true; document.body.classList.remove('greentop'); return; }
   const key = S.detailId ? 'detail' : S.tab;
   const v = $('#view');
   const active = document.activeElement && document.activeElement.id;
@@ -1859,6 +1871,7 @@ function render(navigated) {
   if (S.detailId) queuePhotoGlass();
   $('#tabbar').hidden = !!S.detailId;
   document.body.classList.toggle('greentop', !S.detailId && S.tab === 'home');
+  syncTop();
   document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-current', !S.detailId && b.dataset.tab === S.tab ? 'page' : 'false'));
   if (navigated) window.scrollTo(0, key === 'detail' ? 0 : (S.scroll[key] || 0));
   const f = focusAfter || active;
@@ -2054,6 +2067,14 @@ function viewSettings() {
       toast(ok ? '링크를 복사했어요. 인스타 프로필에 붙여 넣으면 돼요.' : '링크를 길게 눌러 복사해 주세요.');
     };
     wrap.append(h('div', { class: 'group settings-field' }, h('div', { class: 'cell linkcell' }, linkIn, h('button', { class: 'btn tonal', type: 'button', onclick: copy }, '복사'))));
+  }
+  if (canWrite()) {
+    wrap.append(h('div', { class: 'group settings-field logout-group' },
+      h('button', { class: 'cell danger', type: 'button', onclick: () => confirmSheet('이 폰에서 로그아웃할까요? 다시 쓰려면 비밀번호를 넣어야 해요.', '로그아웃', async () => {
+        FAMILY_CODE = '';
+        for (const k of [CODE_KEY, CACHE_KEY, KEEP_KEY]) { try { localStorage.removeItem(k); } catch (e) {} }
+        location.reload();
+      }) }, '로그아웃')));
   }
   return wrap;
 }
@@ -2893,7 +2914,7 @@ function applyRecipes(list, fresh) {
 /* a tiny stamp is checked first, so an idle open app does not keep downloading every recipe */
 let refreshing = false, lastStamp = null;
 async function refresh() {
-  if (refreshing || !SERVER) return;
+  if (refreshing || !SERVER || S.gate) return;
   refreshing = true;
   try {
     let stamp = null;
@@ -2950,7 +2971,10 @@ render(true);
     if (viewMode) { document.body.classList.add('viewonly'); S.canWrite = false; }
     keepReady = false; applyRecipes(cached);
   }
-  try {
+  /* no saved passcode: show the password screen at once instead of waiting for the server */
+  const earlyGate = !GS && !viewMode && !FAMILY_CODE;
+  if (earlyGate) { S.viewUrl = ownViewUrl; S.gate = { err: '' }; render(true); }
+  if (!earlyGate) try {
     if (viewMode) {
       const init = await call('getInit', null);
       S.viewUrl = ownViewUrl || (init && init.viewUrl) || '';
