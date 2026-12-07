@@ -1489,11 +1489,30 @@ function emptyBook() {
 function keepScroll() { S.scroll[S.detailId ? 'detail' : S.tab] = window.scrollY; }
 function go(tab) {
   if (!S.detailId && S.tab === tab) { window.scrollTo(0, 0); return; }
+  if (tab === 'shop' && HIST() && !(history.state && history.state.hs)) { try { history.pushState({ hs: 1 }, ''); } catch (e) {} }
   keepScroll(); S.detailId = null; S.tab = tab; render(true);
 }
-function openDetail(id) { keepScroll(); S.detailId = id; render(true); }
+/* back from the shopping list: show home now, then drop the history step */
+function shopBack() {
+  const step = HIST() && history.state && history.state.hs;
+  go('home');
+  if (step) history.back();
+}
+/* GitHub copy: a recipe gets its own history step, so the phone's back swipe closes it instead of leaving the app */
+function HIST() { return !GS && !!(window.history && history.pushState); }
+function openDetail(id) {
+  if (HIST()) { try { if (S.detailId && history.state && history.state.hd) history.replaceState({ hd: 1 }, ''); else history.pushState({ hd: 1 }, ''); } catch (e) {} }
+  keepScroll(); S.detailId = id; render(true);
+}
+window.addEventListener('popstate', e => {
+  if (!HIST()) return;
+  const st = e.state || {};
+  if (st.hd) return;
+  if (S.detailId) { keepScroll(); S.detailId = null; if (!st.hs && S.tab === 'shop') S.tab = 'home'; render(true); return; }
+  if (!st.hs && S.tab === 'shop') { keepScroll(); S.tab = 'home'; render(true); }
+});
 /* remember the last screen for a few hours, so coming back from a recipe site or a reload lands where you left */
-const BUILD = '12.07-4 · Glass 4.2';
+const BUILD = '12.07-7 · Glass 4.2';
 const BOOK_WORDMARK = "Hohohaha's\nRecipe Book";
 /* a read-only copy for sharing carries its recipes and photos in window.HOHO_VIEW */
 const VIEW = window.HOHO_VIEW || null;
@@ -1510,6 +1529,8 @@ function saveView() {
   } catch (e) {}
 }
 function restoreView() {
+  /* a fresh page (reload, relaunch, update) starts with a clean history step */
+  if (HIST()) { try { history.replaceState(null, ''); } catch (e) {} }
   let v = null;
   try { v = JSON.parse(localStorage.getItem(KEEP_KEY) || 'null'); } catch (e) {}
   keepReady = true;
@@ -1524,11 +1545,16 @@ function restoreView() {
     S.detailId = v.detailId;
     if (S.sample && v.sim && v.sim.id === v.detailId && Array.isArray(v.sim.items)) { SIM.id = v.sim.id; SIM.items = v.sim.items; SIM.status = typeof v.sim.status === 'string' ? v.sim.status : ''; }
   }
+  if (HIST()) { try { if (S.detailId) history.pushState({ hd: 1 }, ''); else if (S.tab === 'shop') history.pushState({ hs: 1 }, ''); } catch (e) {} }
   render(true);
   const y = Number(v.y) || 0;
   if (y > 0) requestAnimationFrame(() => window.scrollTo(0, y));
 }
-function back() { S.detailId = null; render(true); }
+function back() {
+  const step = HIST() && history.state && history.state.hd;
+  S.detailId = null; render(true);
+  if (step) history.back();
+}
 document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => go(b.dataset.tab)));
 $('#tabAdd').addEventListener('click', () => {
   if (!canWrite()) { toast(S.db ? '이 레시피북을 고칠 권한이 없어요. 공유한 사람에게 편집 권한을 요청해 주세요.' : '로그인한 뒤에 추가할 수 있어요.'); return; }
@@ -2071,8 +2097,9 @@ function viewSettings() {
   if (canWrite()) {
     wrap.append(h('div', { class: 'group settings-field logout-group' },
       h('button', { class: 'cell danger', type: 'button', onclick: () => confirmSheet('이 폰에서 로그아웃할까요? 다시 쓰려면 비밀번호를 넣어야 해요.', '로그아웃', async () => {
-        FAMILY_CODE = '';
+        FAMILY_CODE = ''; keepReady = false;
         for (const k of [CODE_KEY, CACHE_KEY, KEEP_KEY]) { try { localStorage.removeItem(k); } catch (e) {} }
+        if (GS) { S.canWrite = false; S.detailId = null; S.tab = 'home'; S.fridge = []; S.q = ''; S.gate = { err: '' }; render(true); return; }
         location.reload();
       }) }, '로그아웃')));
   }
@@ -2129,7 +2156,7 @@ function coupangSheet(items) {
 function viewShop() {
   const wrap = h('div', { class: 'screen' });
   wrap.append(h('header', { class: 'lt lt-back' },
-    h('button', { class: 'circle', type: 'button', 'aria-label': '뒤로', onclick: () => go('home') }, icon('back')),
+    h('button', { class: 'circle', type: 'button', 'aria-label': '뒤로', onclick: shopBack }, icon('back')),
     h('h1', { text: '장보기' })));
   if (canWrite()) {
     const inp = h('input', { id: 'shopInput', type: 'text', placeholder: '살 것 추가 (예: 두부 1모)', enterkeyhint: 'done', autocomplete: 'off' });
@@ -2913,6 +2940,29 @@ function applyRecipes(list, fresh) {
 }
 /* a tiny stamp is checked first, so an idle open app does not keep downloading every recipe */
 let refreshing = false, lastStamp = null;
+/* GitHub copy: when a newer index.html is online, switch to it by itself (phones keep the old page otherwise) */
+let updating = false;
+async function checkUpdate() {
+  if (GS || VIEW || updating || !/^https:$/.test(location.protocol)) return;
+  if (document.querySelector('dialog[open]') || document.querySelector('.scrim') || S.ai.busy || SIM.busy || pantryDraft != null || pantryBusy || shopBusy || (document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))) return;
+  updating = true;
+  try {
+    const page = location.origin + location.pathname;
+    const r = await fetch(page + '?b=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    const m = (await r.text()).match(/const BUILD = '([^']+)'/);
+    if (!m || m[1] === BUILD) return;
+    let tried = '';
+    try { tried = sessionStorage.getItem('hohohaha.upd') || ''; } catch (e) {}
+    const [tb, tt] = tried.split('|');
+    if (tb === m[1] && Date.now() - Number(tt || 0) < 120000) return;
+    try { sessionStorage.setItem('hohohaha.upd', m[1] + '|' + Date.now()); } catch (e) {}
+    try { await fetch(page, { cache: 'reload' }); } catch (e) {}
+    saveView();
+    const q = new URLSearchParams(location.search); q.set('u', String(Date.now()));
+    location.replace(page + '?' + q.toString());
+  } catch (e) {} finally { updating = false; }
+}
 async function refresh() {
   if (refreshing || !SERVER || S.gate) return;
   refreshing = true;
@@ -2994,7 +3044,8 @@ render(true);
     S.loaded = true; render();
     toast('레시피를 불러오지 못했어요. 페이지를 다시 열어 주세요.');
   }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) saveView(); else refresh(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) saveView(); else { refresh(); checkUpdate(); } });
+  setTimeout(checkUpdate, 1500);
   window.addEventListener('pagehide', saveView);
   setInterval(() => { if (!document.hidden && !document.querySelector('dialog[open]')) refresh(); }, 60000);
 })();
