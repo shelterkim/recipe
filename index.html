@@ -1095,8 +1095,8 @@ body.viewonly .detail { padding-bottom: calc(40px + env(safe-area-inset-bottom, 
 .thumb .recipe-image.loaded, .pick .img .recipe-image.loaded { opacity: 1; }
 
 .heart-glass { width: 1.3em; height: auto; vertical-align: -.22em; margin: 0 .14em; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .25)); }
-.hero-top .heart-glass { opacity: .78; }
-.settings-profile .heart-glass { filter: brightness(.55) contrast(1.2); }
+.hero-top .heart-glass { opacity: .86; filter: saturate(2.5) drop-shadow(0 1px 1.5px rgb(0 0 0 / .25)); }
+.settings-profile .heart-glass { filter: saturate(1.8) drop-shadow(0 .5px .65px rgb(91 101 132 / .27)); }
 .heart3d { width: 1.05em; height: 1.05em; vertical-align: -.17em; margin: 0 .08em; filter: drop-shadow(0 1px 1.2px rgb(0 0 0 / .35)); }
 .hero-home .wordmark { font-size: clamp(41px, 11.6vw, 58px); }
 .hero-home .magnet { height: 30px; font-size: 13px; padding: 0 2px 0 11px; }
@@ -1129,6 +1129,49 @@ body.greentop.herotop::before { background: transparent; }
 .actionsheet .sheetlink { display: flex; align-items: center; justify-content: center; gap: 6px; height: 54px; color: var(--fg); font-size: 16px; text-decoration: none; border-top: 1px solid var(--line); }
 .actionsheet .sheetlink svg { width: 13px; height: 13px; color: var(--muted); }
 .actionsheet .msg + .sheetlink { border-top: 0; }
+/* 설정 정리: 회색은 입력칸에만. 버튼은 진한 잉크색, 로그아웃은 흰 바탕 테두리 버튼 */
+/* 설정 버튼은 모두 같은 크기(높이 48, 폭 76 이상, 모서리 12)로 맞춰요 */
+.btn.ink { background: var(--accent); color: #fff; border: 1px solid var(--accent); border-radius: 12px; font-weight: 600; font-size: 15px; }
+.btn.ink:disabled { background: var(--accent); border-color: var(--accent); color: #fff; opacity: .28; cursor: default; }
+.settings-screen .btn.ink { flex: none; height: 48px; min-height: 48px; min-width: 76px; padding: 0 18px; }
+.linkrow { display: flex; gap: 10px; align-items: center; }
+.linkrow > .group { flex: 1; min-width: 0; border-radius: 12px; }
+.linkrow .linkcell { min-height: 46px; padding: 0 14px; }
+.settings-screen .logout-group { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; margin-top: 24px; }
+.settings-screen .logout-group .cell { min-height: 46px; padding: 0 16px; }
+/* 이름과 '우리 둘의 레시피북' 사이를 띄우고, 버전은 더 연하게 */
+.settings-profile .grow > b { display: block; margin-bottom: 6px; }
+.settings-profile .build { margin-top: 1px; color: #a8a9b0; }
+/* 제목 → 안내 문구 → 입력칸 → 좌우로 긴 저장 버튼(고친 게 없으면 비활성) */
+.group-sub { margin: -8px 0 10px; font-size: 13px; color: var(--muted); }
+.settings-screen .pantry-foot { display: block; margin-top: 10px; }
+.settings-screen .pantry-foot .btn.ink { width: 100%; }
+.settings-screen .linkcell { min-height: 48px; padding: 0 4px 0 16px; gap: 4px; }
+/* 설정 화면 위계: 섹션 사이는 넓게(28), 섹션 안은 촘촘하게(2~10). 제목은 진하게, 안내는 작고 연하게, 컨트롤은 모두 44 높이 */
+.settings-screen .lt { margin-bottom: 14px; }
+.settings-screen .settings-profile .cell { padding: 0; min-height: 0; gap: 14px; }
+.settings-screen .settings-profile .avatar { width: 52px; height: 52px; }
+.settings-screen .settings-profile .avatar .prop-icon { width: 50px; height: 50px; }
+.settings-screen .settings-profile .grow > b { font-size: 17px; line-height: 1.3; margin-bottom: 2px; }
+.settings-screen .settings-profile small { font-size: 13px; line-height: 1.35; color: var(--muted); }
+.settings-screen .settings-profile .build { margin-top: 1px; font-size: 11.5px; line-height: 1.35; color: #b0b1b8; }
+.settings-screen .group-h { margin: 28px 0 2px; font-size: 15px; font-weight: 700; line-height: 1.35; color: var(--fg); }
+.settings-screen .group-sub { margin: 0 0 10px; font-size: 12.5px; line-height: 1.4; color: #8a8b93; }
+.settings-screen .group-h + .group { margin-top: 10px; }
+.settings-screen .fld.ta { padding: 0 14px; }
+.settings-screen #pantryTa { font-size: 15px; line-height: 1.55; padding: 11px 0; }
+.settings-screen .pantry-foot { margin-top: 8px; }
+.settings-screen .btn.ink, .settings-screen .pantry-foot .btn.ink { height: 44px; min-height: 44px; font-size: 15px; }
+.settings-screen .linkcell { min-height: 44px; padding: 0 2px 0 14px; }
+.settings-screen .linkfield { font-size: 14px; }
+.settings-screen .copyic { width: 40px; height: 40px; }
+.settings-screen .logout-group { margin-top: 28px; }
+.settings-screen .logout-group .cell { min-height: 44px; font-size: 15px; }
+.copyic { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; color: var(--fg); border-radius: 10px; padding: 0; }
+.copyic svg { width: 21px; height: 21px; }
+.copyic:active { background: rgb(0 0 0 / .06); }
+.settings-profile .avatar { width: 64px; height: 64px; }
+.settings-profile .avatar .prop-icon { width: 58px; height: 58px; }
 </style>
 
 </head>
@@ -1248,6 +1291,7 @@ const ICON = {
   check: '<path d="M4.5 12.5 9.5 17.5 19.5 7"/>',
   minus: '<path d="M4.5 12h15"/>',
   basket: '<path d="M3.5 9.5h17l-1.7 10.5H5.2z"/><path d="M9 9.5l2-5.5M15 9.5l-2-5.5"/>',
+  copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>',
 };
 let heartN = 0;
 function heart3d() {
@@ -1537,7 +1581,7 @@ window.addEventListener('popstate', e => {
   if (!st.hs && S.tab === 'shop') { keepScroll(); S.tab = 'home'; render(true); }
 });
 /* remember the last screen for a few hours, so coming back from a recipe site or a reload lands where you left */
-const BUILD = '12.07-21 · Glass 4.2';
+const BUILD = '12.07-28 · Glass 4.2';
 const BOOK_WORDMARK = "Hohohaha's\nRecipe Book";
 /* a read-only copy for sharing carries its recipes and photos in window.HOHO_VIEW */
 const VIEW = window.HOHO_VIEW || null;
@@ -2097,17 +2141,18 @@ function viewSettings() {
         h('span', { class: 'build', text: '버전 ' + BUILD })))));
 
   wrap.append(h('div', { class: 'group-h', text: '우리집에 항상 있는 재료' }));
-  const pTa = h('textarea', { id: 'pantryTa', rows: '4', style: 'min-height:150px;resize:none;overflow:hidden', 'aria-label': '우리집에 항상 있는 재료', placeholder: '소금, 간장, 대파' });
+  wrap.append(h('p', { class: 'group-sub', text: '쉼표로 구분해서 적어 주세요.' }));
+  const pTa = h('textarea', { id: 'pantryTa', rows: '4', style: 'min-height:96px;resize:none;overflow:hidden', 'aria-label': '우리집에 항상 있는 재료', placeholder: '소금, 간장, 대파' });
   pTa.value = pantryDraft != null ? pantryDraft : PANTRY.join(', ');
   if (!canWrite()) pTa.readOnly = true;
   requestAnimationFrame(() => autoGrow(pTa));
-  const pBtn = canWrite() ? h('button', { class: 'btn tonal', type: 'button', id: 'pantrySave', disabled: pantryDraft == null }, '저장') : null;
+  const pBtn = canWrite() ? h('button', { class: 'btn ink', type: 'button', id: 'pantrySave', disabled: pantryDraft == null }, '저장') : null;
   const pSave = () => { if (pantryDraft != null) savePantry(pantryDraft.split(/[,，\n]+/)); };
   pTa.addEventListener('input', () => { pantryDraft = pTa.value; if (pBtn) pBtn.disabled = false; autoGrow(pTa); });
   pTa.addEventListener('change', pSave);
   if (pBtn) pBtn.addEventListener('click', pSave);
   wrap.append(h('div', { class: 'group settings-field' }, h('div', { class: 'fld ta' }, pTa)));
-  wrap.append(h('div', { class: 'pantry-foot' }, h('span', { class: 'hint', text: '쉼표로 구분해서 적어 주세요.' }), pBtn));
+  if (pBtn) wrap.append(h('div', { class: 'pantry-foot' }, pBtn));
 
 
   if (S.viewUrl) {
@@ -2119,7 +2164,8 @@ function viewSettings() {
       if (!ok) { linkIn.focus(); linkIn.select(); try { ok = document.execCommand('copy'); } catch (e) {} }
       toast(ok ? '링크를 복사했어요. 인스타 프로필에 붙여 넣으면 돼요.' : '링크를 길게 눌러 복사해 주세요.');
     };
-    wrap.append(h('div', { class: 'group settings-field' }, h('div', { class: 'cell linkcell' }, linkIn, h('button', { class: 'btn tonal', type: 'button', onclick: copy }, '복사'))));
+    /* 링크 칸 안쪽 오른쪽에 복사 아이콘만 */
+    wrap.append(h('div', { class: 'group settings-field' }, h('div', { class: 'cell linkcell' }, linkIn, h('button', { class: 'copyic', type: 'button', 'aria-label': '링크 복사', onclick: copy }, icon('copy')))));
   }
   if (canWrite()) {
     wrap.append(h('div', { class: 'group settings-field logout-group' },
