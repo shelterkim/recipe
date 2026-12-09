@@ -13,6 +13,14 @@
 <style>html{-webkit-text-size-adjust:100%}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
 <script>if (navigator.standalone === true) document.documentElement.classList.add('ios-standalone');</script>
 <title>Hohohaha's Recipe Book</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Hohohaha's Recipe Book">
+<meta property="og:description" content="요리 이름이나 재료로 레시피를 찾아보세요.">
+<meta property="og:image" content="https://shelterkim.github.io/recipe/share-preview.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="960">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="표지에 숟가락이 있는 은색 레시피북">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&display=swap">
@@ -1894,7 +1902,7 @@ window.addEventListener('popstate', e => {
   if (!st.hs && S.tab === 'match') { keepScroll(); S.tab = 'fridge'; render(true); }
 });
 /* remember the last screen for a few hours, so coming back from a recipe site or a reload lands where you left */
-const BUILD = '12.09-09 · Glass 4.2';
+const BUILD = '12.09-10 · Glass 4.2';
 const BOOK_WORDMARK = "Hohohaha's\nRecipe Book";
 /* a read-only copy for sharing carries its recipes and photos in window.HOHO_VIEW */
 const VIEW = window.HOHO_VIEW || null;
@@ -2523,7 +2531,9 @@ function guestHomeSearch() {
     inp));
 }
 function viewHome() {
-  const greet = window.HOHO_LOCAL_PREVIEW ? '미리보기 · 저장 내용은 임시예요' : null;
+  const greet = window.HOHO_LOCAL_PREVIEW
+    ? '미리보기 · 저장 내용은 임시예요'
+    : canWrite() ? [...coupleName(), ' 맛있게 드세요!'] : ['집밥 기록 ', heartImg()];
   const wrap = h('div', { class: 'screen home-content' });
 
   const inp = h('input', { id: 'askInput', type: 'text', placeholder: '냉장고에 뭐 있어요?', enterkeyhint: 'done', autocomplete: 'off' });
@@ -2538,7 +2548,7 @@ function viewHome() {
     S.fridge.length > 8 ? h('button', { class: 'magnet magnet-more', type: 'button', onclick: () => go('fridge') }, '+' + (S.fridge.length - 8) + '개') : null);
   const hero = h('section', { class: 'hero-home', 'aria-label': fridgeGuest ? '레시피북' : '냉장고 재료로 요리 찾기' },
     S.loaded ? homeSnow() : null,
-    h('div', { class: 'hero-top' }, h('div', null, h('h1', { class: 'wordmark', text: BOOK_WORDMARK }), greet ? h('p', { text: greet }) : h('p', null, coupleName(), ' 맛있게 드세요!')),
+    h('div', { class: 'hero-top' }, h('div', null, h('h1', { class: 'wordmark', text: BOOK_WORDMARK }), h('p', null, greet)),
       canWrite()
         ? h('button', { class: 'basket', type: 'button', 'aria-label': '장보기 목록', onclick: () => go('shop') }, propIcon('basket'),
           S.shop.filter(x => !x.done).length ? h('span', { class: 'cnt', text: S.shop.filter(x => !x.done).length }) : null)
