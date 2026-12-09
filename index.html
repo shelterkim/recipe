@@ -15,7 +15,7 @@
 <title>Hohohaha's Recipe Book</title>
 <meta property="og:type" content="website">
 <meta property="og:title" content="Hohohaha's Recipe Book">
-<meta property="og:description" content="요리 이름이나 재료로 레시피를 찾아보세요.">
+<meta property="og:description" content="호호하하의 집밥 기록">
 <meta property="og:image" content="https://shelterkim.github.io/recipe/share-preview.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="960">
@@ -1902,7 +1902,7 @@ window.addEventListener('popstate', e => {
   if (!st.hs && S.tab === 'match') { keepScroll(); S.tab = 'fridge'; render(true); }
 });
 /* remember the last screen for a few hours, so coming back from a recipe site or a reload lands where you left */
-const BUILD = '12.09-10 · Glass 4.2';
+const BUILD = '12.09-11 · Glass 4.2';
 const BOOK_WORDMARK = "Hohohaha's\nRecipe Book";
 /* a read-only copy for sharing carries its recipes and photos in window.HOHO_VIEW */
 const VIEW = window.HOHO_VIEW || null;
@@ -3186,7 +3186,6 @@ function moreSheet(r) {
     h('div', { class: 'grp' },
       h('button', { type: 'button', disabled: !cookSteps(r).length, onclick: () => openCook(r) }, '요리 모드 시작'),
       h('button', { type: 'button', onclick: () => shareCard(r) }, '레시피 카드 공유'),
-      recipeShareUrl(r) ? h('button', { type: 'button', onclick: () => copyRecipeLink(r) }, '레시피 링크 복사') : null,
       canWrite() ? h('button', { type: 'button', onclick: () => { closeSheet(); openEditor(r); } }, '레시피 고치기') : null,
       canWrite() ? h('button', { class: 'danger', type: 'button', onclick: () => confirmSheet('“' + (r.title || '이 레시피') + '”' + eul(r.title || '이 레시피') + ' 지울까요? 사진도 함께 지워지고 되돌릴 수 없어요.', '레시피 지우기', () => deleteRecipe(r)) }, '레시피 지우기') : null),
     h('div', { class: 'grp' }, h('button', { class: 'bold', type: 'button', onclick: closeSheet }, '취소'))]);
@@ -3667,21 +3666,6 @@ function recipeShareUrl(r) {
     return url.href;
   } catch (e) { return ''; }
 }
-async function copyRecipeLink(r) {
-  const url = recipeShareUrl(r);
-  if (!url) return;
-  closeSheet();
-  try {
-    await navigator.clipboard.writeText(url);
-    toast('레시피 링크를 복사했어요.');
-  } catch (e) {
-    const input = h('input', { class: 'linkfield', value: url, readonly: true, 'aria-label': '레시피 상세 링크' });
-    sheet([
-      h('div', { class: 'grp' }, h('div', { class: 'msg' }, input)),
-      h('div', { class: 'grp' }, h('button', { type: 'button', onclick: closeSheet }, '닫기'))]);
-    input.focus(); input.select();
-  }
-}
 async function sendCard(r, blob) {
   const name = (String(r.title || '레시피').replace(/[\\/:*?"<>|]/g, '').trim() || '레시피') + '.png';
   const file = new File([blob], name, { type: 'image/png' });
@@ -3695,7 +3679,15 @@ async function sendCard(r, blob) {
   const url = URL.createObjectURL(blob);
   const a = h('a', { href: url, download: name }); document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
-  toast(recipeUrl ? '카드를 저장했어요. 상세 링크는 더 보기에서 복사할 수 있어요.' : '레시피 카드를 저장했어요.');
+  if (recipeUrl) {
+    const input = h('input', { class: 'linkfield', value: recipeUrl, readonly: true, 'aria-label': '레시피 상세 링크' });
+    sheet([
+      h('div', { class: 'grp' }, h('div', { class: 'msg', text: '레시피 카드를 저장했어요.' }), h('div', { class: 'msg' }, input)),
+      h('div', { class: 'grp' }, h('button', { type: 'button', onclick: closeSheet }, '닫기'))]);
+    input.focus(); input.select();
+  } else {
+    toast('레시피 카드를 저장했어요.');
+  }
 }
 async function shareCard(r) {
   closeSheet();
