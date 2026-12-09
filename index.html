@@ -16,10 +16,10 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Hohohaha's Recipe Book">
 <meta property="og:description" content="호호하하의 집밥 기록">
-<meta property="og:image" content="https://shelterkim.github.io/recipe/share-preview.png">
+<meta property="og:image" content="https://shelterkim.github.io/recipe/share-preview.png?v=1209-12">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="960">
-<meta property="og:image:height" content="640">
+<meta property="og:image:height" content="480">
 <meta property="og:image:alt" content="표지에 숟가락이 있는 은색 레시피북">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -943,6 +943,8 @@ body.viewonly .detail { padding-bottom: calc(40px + env(safe-area-inset-bottom, 
 .d-h h2 { font-size: 1.28rem; }
 .inglist li { gap: 8px; padding: 12px 0; }
 .inglist .amt { flex: 0 1 auto; max-width: 45%; }
+.inglist .nm { min-width: 0; overflow-wrap: anywhere; }
+.ing-substitute { display: inline-block; margin-inline-start: 5px; color: #35634d; font-size: 13px; line-height: 1.4; }
 .inglist li.staple .nm { color: var(--fg); }
 .needtag { background: transparent; padding-inline: 0; margin-left: 7px; }
 .stepper { padding: 0; }
@@ -1198,8 +1200,8 @@ body.viewonly .detail { padding-bottom: calc(40px + env(safe-area-inset-bottom, 
 .settings-screen .group-h { margin: 28px 0 2px; font-size: 15px; font-weight: 700; line-height: 1.35; color: var(--fg); }
 .settings-screen .group-sub { margin: 0 0 10px; font-size: 12.5px; line-height: 1.4; color: #8a8b93; }
 .settings-screen .group-h + .group { margin-top: 10px; }
-.settings-screen .fld.ta { padding: 0 14px; }
-.settings-screen #pantryTa { font-size: 15px; line-height: 1.55; padding: 11px 0; }
+.settings-screen .fld.ta { padding: 0; }
+.settings-screen #pantryTa { font-size: 16px; line-height: 1.55; padding: 11px 14px; }
 .settings-screen .pantry-foot { margin-top: 8px; }
 .settings-screen .btn.ink, .settings-screen .pantry-foot .btn.ink { height: 44px; min-height: 44px; font-size: 15px; }
 .settings-screen .linkcell { min-height: 44px; padding: 0 2px 0 14px; }
@@ -1704,6 +1706,16 @@ const isStaple = n => {
   const ing = variants(n);
   return PANTRY.some(s => { for (const p of variants(s)) for (const x of ing) { if (p && x && (p === x || (p.length >= 2 && x.includes(p)))) return true; } return false; });
 };
+// Only use explicit replacements. A partial name match is too broad for a cooking suggestion.
+const INGREDIENT_SUBSTITUTES = new Map([
+  ['마늘', ['다진마늘']], ['다진마늘', ['마늘']],
+  ['맛술', ['미림']], ['미림', ['맛술']],
+  ['쪽파', ['대파']], ['대파', ['쪽파']],
+  ['진간장', ['양조간장']], ['양조간장', ['진간장']],
+  ['올리고당', ['물엿']], ['물엿', ['올리고당']],
+  ['매실액', ['매실청']], ['매실청', ['매실액']],
+  ['레몬즙', ['라임즙']], ['라임즙', ['레몬즙']],
+]);
 const eul = w => { const c = String(w).trim().slice(-1).charCodeAt(0); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '을' : '를'; };
 /* typed ingredients become chips. A trailing particle (이, 가, 랑 …) is dropped only when what is left is a known ingredient,
    so names that merely end in such a letter (라따뚜이, 양송이, 아보카도, 바나나) stay whole. */
@@ -1902,7 +1914,7 @@ window.addEventListener('popstate', e => {
   if (!st.hs && S.tab === 'match') { keepScroll(); S.tab = 'fridge'; render(true); }
 });
 /* remember the last screen for a few hours, so coming back from a recipe site or a reload lands where you left */
-const BUILD = '12.09-11 · Glass 4.2';
+const BUILD = '12.09-12 · Glass 4.2';
 const BOOK_WORDMARK = "Hohohaha's\nRecipe Book";
 /* a read-only copy for sharing carries its recipes and photos in window.HOHO_VIEW */
 const VIEW = window.HOHO_VIEW || null;
@@ -2488,6 +2500,8 @@ function render(navigated) {
   const key = S.detailId ? 'detail' : S.tab;
   const v = $('#view');
   const active = document.activeElement && document.activeElement.id;
+  // Keep the live textarea and its IME composition through background renders.
+  if (!navigated && key === 'me' && active === 'pantryTa') return;
   const activeVal = document.activeElement && document.activeElement.tagName === 'INPUT' ? document.activeElement.value : '';
   const node = S.detailId ? viewDetail() : ({ home: viewHome, recipes: viewRecipes, search: viewSearch, fridge: viewFridge, match: viewMatch, me: viewSettings, shop: viewShop }[S.tab])();
   v.replaceChildren(node);
@@ -2935,14 +2949,19 @@ function viewSettings() {
   wrap.append(h('div', { class: 'group-h', text: '우리집에 항상 있는 재료' }));
   wrap.append(h('p', { class: 'group-sub', text: '쉼표로 구분해서 적어 주세요.' }));
   const pTa = h('textarea', { id: 'pantryTa', rows: '4', style: 'min-height:96px;resize:none;overflow:hidden', 'aria-label': '우리집에 항상 있는 재료', placeholder: '소금, 간장, 대파' });
-  pTa.value = pantryDraft != null ? pantryDraft : PANTRY.join(', ');
+  pTa.value = pantryDraft ?? pantryText();
   if (!canWrite()) pTa.readOnly = true;
   requestAnimationFrame(() => autoGrow(pTa));
-  const pBtn = canWrite() ? h('button', { class: 'btn ink', type: 'button', id: 'pantrySave', disabled: pantryDraft == null }, '저장') : null;
-  const pSave = () => { if (pantryDraft != null) savePantry(pantryDraft.split(/[,，\n]+/)); };
-  pTa.addEventListener('input', () => { pantryDraft = pTa.value; if (pBtn) pBtn.disabled = false; autoGrow(pTa); });
-  pTa.addEventListener('change', pSave);
-  if (pBtn) pBtn.addEventListener('click', pSave);
+  const pBtn = canWrite() ? h('button', {
+    class: 'btn ink' + (pantryBusy ? ' is-loading' : ''), type: 'button', id: 'pantrySave',
+    disabled: pantryBusy || pantryDraft === null, onclick: savePantry
+  }, '저장') : null;
+  pTa.addEventListener('input', () => { pantryDraft = pTa.value; syncPantrySaveButton(); autoGrow(pTa); });
+  pTa.addEventListener('blur', () => {
+    if (pantryDraft !== null || pTa.value === pantryText()) return;
+    pTa.value = pantryText();
+    autoGrow(pTa);
+  });
   wrap.append(h('div', { class: 'group settings-field' }, h('div', { class: 'fld ta' }, pTa)));
   if (pBtn) wrap.append(h('div', { class: 'pantry-foot' }, pBtn));
 
@@ -2973,18 +2992,38 @@ function viewSettings() {
 
 let pantryBusy = false;
 let pantryDraft = null;
-async function savePantry(list) {
-  if (!S.db || pantryBusy) return;
+const pantryOrder = new Intl.Collator('ko');
+const pantryText = () => PANTRY.slice().sort(pantryOrder.compare).join(', ');
+function syncPantrySaveButton() {
+  const button = $('#pantrySave');
+  if (!button) return;
+  button.disabled = pantryBusy || pantryDraft === null;
+  button.classList.toggle('is-loading', pantryBusy);
+}
+async function savePantry() {
+  if (!canWrite() || pantryBusy || pantryDraft === null) return;
+  const draft = pantryDraft;
   const seen = new Set(), items = [];
-  for (const x of list) { const t = String(x).trim().slice(0, 20), k = norm(t); if (t && k && !seen.has(k)) { seen.add(k); items.push(t); } }
+  for (const x of draft.split(/[,，\n]+/)) { const t = x.trim().slice(0, 20), k = norm(t); if (k && !seen.has(k)) { seen.add(k); items.push(t); } }
   if (items.length > 80) { toast('80개까지 넣을 수 있어요'); return; }
-  if (items.join('|') === PANTRY.join('|')) { pantryDraft = null; render(); return; }
-  const prev = PANTRY; PANTRY = items; pantryBusy = true;
-  const b = document.getElementById('pantrySave');
-  if (b) { b.disabled = true; b.classList.add('is-loading'); }
-  try { await S.db.doc('meta/pantry').set({ items, updatedAt: Date.now() }); pantryDraft = null; toast('항상 있는 재료를 저장했어요'); }
-  catch (e) { PANTRY = prev; toast(writeErr(e)); }
-  finally { pantryBusy = false; render(); }
+  items.sort(pantryOrder.compare);
+  pantryBusy = true;
+  syncPantrySaveButton();
+  try {
+    if (items.length !== PANTRY.length || items.some((name, i) => name !== PANTRY[i])) {
+      await S.db.doc('meta/pantry').set({ items, updatedAt: Date.now() });
+      PANTRY = items;
+    }
+    if (pantryDraft === draft) pantryDraft = null;
+    toast('항상 있는 재료를 저장했어요');
+  } catch (e) { toast(writeErr(e)); }
+  finally {
+    pantryBusy = false;
+    const field = $('#pantryTa');
+    if (field && pantryDraft === null) { field.value = pantryText(); autoGrow(field); }
+    if (field) syncPantrySaveButton();
+    else render();
+  }
 }
 
 /* ---------- shopping list (shared by both phones) ---------- */
@@ -3137,6 +3176,9 @@ function viewDetail() {
   if (photos.length) { hero.classList.add('has-info'); hero.append(h('div', { class: 'hero-info' }, head)); } else top.append(...head);
   if (ings.length) {
     const sc = S.fridge.length ? scoreRecipe(r) : null;
+    const available = canWrite()
+      ? new Map([...(S.staples ? PANTRY : []), ...S.fridge].map(name => [norm(name), name]))
+      : new Map();
     const base = parseInt(r.servings, 10) || 0;
     if (S.serv.id !== r.id) S.serv = { id: r.id, n: base };
     const factor = base ? S.serv.n / base : 1;
@@ -3149,7 +3191,13 @@ function viewDetail() {
         h('button', { type: 'button', 'aria-label': '인분 늘리기', disabled: S.serv.n >= 20, onclick: () => step(1) }, icon('plus'))) : null));
     top.append(h('ul', { class: 'inglist' }, ings.map(i => {
       const st = sc ? (sc.have.includes(i.name) ? 'have' : sc.missing.includes(i.name) ? 'need' : 'staple') : (S.staples && isStaple(i.name) ? 'staple' : '');
-      return h('li', { class: st }, h('span', { class: 'nm' }, i.name, st === 'need' ? h('span', { class: 'needtag', text: '필요' }) : null), h('span', { class: 'amt', text: amt(i) }));
+      const replacements = INGREDIENT_SUBSTITUTES.get(norm(i.name));
+      const substitute = (!st || st === 'need') && replacements?.map(name => available.get(name)).find(Boolean);
+      return h('li', { class: st },
+        h('span', { class: 'nm' }, i.name,
+          st === 'need' || substitute ? h('span', { class: 'needtag', text: '필요' }) : null,
+          substitute ? h('small', { class: 'ing-substitute', text: '(대체 ' + substitute + ')' }) : null),
+        h('span', { class: 'amt', text: amt(i) }));
     })));
     const buy = (sc ? ings.filter(i => sc.missing.includes(i.name)) : ings.filter(i => !isStaple(i.name))).map(i => ({ name: i.name, amount: amt(i) }));
     if (canWrite() && buy.length) top.append(h('button', { class: 'btn line block', type: 'button', style: 'margin-top:14px', onclick: () => addToShop(buy, r.title) },
@@ -4474,15 +4522,17 @@ async function refresh() {
     if (stamp && stamp === lastStamp && (!S.canWrite || fridgeSync)) return;
     const epoch = fridgeEpoch;
     const loadingShop = shopWrite ? null : S.shop;
+    const loadingPantry = PANTRY;
     const st = await call('getInit', fridgeGuest ? null : FAMILY_CODE || null);
     if (!fridgeGuest && st?.canWrite) {
       if (!S.db) { startFamily(st); return; }
       if (!fridgeSync && st.fridgeFormat === 2) startFridgeSync(st.fridge);
     }
     const staleFridge = fridgeSync && (fridgeBusy || epoch !== fridgeEpoch);
-    if (!staleFridge) lastStamp = st && st.stamp ? st.stamp : stamp;
+    const stalePantry = pantryBusy || PANTRY !== loadingPantry;
+    if (!staleFridge && !stalePantry) lastStamp = st && st.stamp ? st.stamp : stamp;
     if (fridgeSync && !staleFridge && Array.isArray(st?.fridge) && takeServerFridge(st.fridge) && fridgeShown()) render();
-    if (st && Array.isArray(st.pantry)) PANTRY = st.pantry.filter(x => typeof x === 'string');
+    if (!stalePantry && Array.isArray(st?.pantry)) PANTRY = st.pantry.filter(x => typeof x === 'string');
     if (!shopWrite && S.shop === loadingShop && Array.isArray(st?.shopping)) S.shop = st.shopping.filter(x => x && typeof x.name === 'string').map(x => Object.assign({}, x));
     applyRecipes(st && st.recipes, true);
   } catch (e) {} finally { refreshing = false; }
