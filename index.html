@@ -218,7 +218,6 @@ svg.i { width: 22px; height: 22px; flex: none; }
 .inglist { list-style: none; margin: 0; padding: 0; }
 .inglist li { display: flex; justify-content: space-between; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--list-line); }
 .inglist .amt { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
-.inglist li.have .nm::after { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-left: 8px; vertical-align: middle; }
 .inglist li.staple .nm { color: var(--muted); }
 .steps { list-style: none; margin: 0; padding: 0; }
 .steps li { display: grid; grid-template-columns: 46px 1fr; gap: 4px; padding: 16px 0; border-bottom: 1px solid var(--list-line); font-size: 16.5px; line-height: 1.55; }
@@ -371,7 +370,6 @@ dialog.editor:focus { outline: none; }
 .stats b { font-size: 17px; font-weight: 700; }
 .state { border: 0; background: var(--group); margin-top: 10px; }
 .needtag { margin-left: 8px; font-size: 12px; font-weight: 700; color: var(--warn); background: var(--warn-soft); padding: 1px 8px; border-radius: 999px; }
-.inglist li.have .nm::after { content: "\2713"; display: inline; width: auto; height: auto; background: none; border-radius: 0; color: var(--accent); font-weight: 700; margin-left: 8px; vertical-align: baseline; }
 .d-h small.warn { color: var(--warn); font-weight: 600; }
 .search input[type=search]::-webkit-search-cancel-button, .search input[type=search]::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
 .btn.tonal { background: var(--accent-soft); color: var(--accent); }
@@ -587,10 +585,16 @@ body.viewonly .detail { padding-bottom: calc(40px + env(safe-area-inset-bottom, 
   --clear-glass-blur: blur(9px) saturate(1.38);
   --clear-glass-fill: linear-gradient(152deg, rgb(255 255 255 / .46), rgb(255 255 255 / .1) 44%, rgb(219 229 252 / .19) 78%, rgb(255 255 255 / .34)), rgb(255 255 255 / .06);
   --clear-glass-shadow: inset 0 1px 0 rgb(255 255 255 / .54), 0 2px 8px rgb(34 39 54 / .14), 0 8px 20px rgb(34 39 54 / .09);
+  --round-glass-tint: rgb(249 251 255 / .46);
+  --round-glass-blur: blur(12px);
   --gutter: clamp(20px, 6vw, 32px);
   --inset-l: max(var(--gutter), env(safe-area-inset-left, 0px));
   --inset-r: max(var(--gutter), env(safe-area-inset-right, 0px));
   --folio-bottom: max(12px, calc(env(safe-area-inset-bottom, 0px) - 10px));
+  --home-curve: 34px;
+  --home-paper-depth: 6px;
+  --home-book-space: 48px;
+  --home-search-lift: 12px;
 }
 
 .screen, .sheet-top, .edbody {
@@ -607,13 +611,15 @@ body.viewonly .detail { padding-bottom: calc(40px + env(safe-area-inset-bottom, 
   isolation: isolate;
   overflow: hidden;
   margin-top: 0;
-  padding: calc(36px + env(safe-area-inset-top, 0px)) var(--inset-r) 44px var(--inset-l);
-  border-radius: 0 0 34px 34px;
+  padding: calc(36px + env(safe-area-inset-top, 0px)) var(--inset-r)
+    calc(var(--home-curve) + var(--home-paper-depth) + var(--home-search-lift) + var(--home-book-space)) var(--inset-l);
+  border-radius: 0;
   background-color: var(--hero);
   background-image: radial-gradient(ellipse at 94% 1%, #3e4457, transparent 68%);
 }
+.hero-home:has(> .tag-bar) { --home-book-space: 24px; }
 .hero-top { align-items: flex-start; margin-bottom: clamp(42px, 13vw, 60px); }
-.hero-top:has(+ .ask) { margin-bottom: clamp(30px, 9vw, 42px); }
+.hero-top:has(+ .ask) { margin-bottom: calc(clamp(30px, 9vw, 42px) - var(--home-search-lift)); }
 .home-snow {
   position: absolute;
   z-index: -1;
@@ -690,9 +696,73 @@ body.viewonly .detail { padding-bottom: calc(40px + env(safe-area-inset-bottom, 
 }
 .search .clear svg { width: 15px; height: 15px; color: currentColor; stroke-width: 1.5; }
 
-.home-content { padding-top: 0; }
+.home-content {
+  --page-corner: clamp(34px, 10vw, 48px);
+  --page-corner-height: 36px;
+  --home-cover-depth: 4px;
+  position: relative;
+  isolation: isolate;
+  display: flow-root;
+  margin-top: calc(-1 * var(--home-curve));
+  padding-top: 0;
+  border-radius: var(--page-corner) var(--page-corner) 0 0 / var(--page-corner-height) var(--page-corner-height) 0 0;
+}
+.home-book-cover,
+.home-content::before,
+.home-content::after {
+  position: absolute;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.home-book-cover {
+  z-index: -3;
+  inset: calc(-1 * (var(--home-paper-depth) + var(--home-cover-depth))) 0 auto;
+  height: calc(var(--home-curve) + var(--home-paper-depth) + var(--home-cover-depth));
+  background: #69414c;
+  box-shadow: 0 -2px 8px rgb(32 13 21 / .24);
+}
+.home-content::before,
+.home-content::after { content: ""; }
+.home-content::before {
+  z-index: -2;
+  inset: calc(-1 * var(--home-paper-depth)) 0 auto;
+  height: calc(var(--home-curve) + var(--home-paper-depth));
+  background:
+    linear-gradient(90deg, rgb(170 164 153 / .46), transparent 14%, transparent 82%, rgb(170 164 153 / .32)),
+    linear-gradient(to bottom, #d8d3ca, #eeebe5 1.1px, #e6e2d9 2px, #f1eee8 3.2px, #dfdbd2 4.2px, #f0ede6 5.6px, #e8e4dc 10px);
+}
+.home-content::after {
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 64px 40px at 0 0, rgb(116 89 76 / .075), transparent),
+    radial-gradient(ellipse 64px 40px at 100% 0, rgb(116 89 76 / .075), transparent),
+    linear-gradient(to bottom, #fffdfa, #fdfcf9 6px, #fdfcfb 30px, var(--bg) 110px);
+  box-shadow: 0 -.5px 1.5px rgb(64 43 41 / .13), inset 0 1px 2px rgb(255 255 255 / .7);
+}
+@supports (clip-path: shape(from 0 1px, curve to 1px 0 with 0 0 / 0 0, close)) {
+  .home-content {
+    /* Keep the cover and each paper edge on the same continuous curve. */
+    --page-outline: shape(
+      from 0 100%,
+      vline to var(--page-corner-height),
+      curve to calc(var(--page-corner) * .16) 6px with 0 23px / 0 12px,
+      curve to var(--page-corner) 0 with calc(var(--page-corner) * .34) 0 / calc(var(--page-corner) * .65) 0,
+      hline to calc(100% - var(--page-corner)),
+      curve to calc(100% - var(--page-corner) * .16) 6px with calc(100% - var(--page-corner) * .65) 0 / calc(100% - var(--page-corner) * .34) 0,
+      curve to 100% var(--page-corner-height) with 100% 12px / 100% 23px,
+      vline to 100%,
+      close
+    );
+  }
+  .home-book-cover,
+  .home-content::before,
+  .home-content::after {
+    border-radius: 0;
+    clip-path: var(--page-outline);
+  }
+}
 .sec-h { margin: 30px 0 9px; align-items: center; }
-.home-content > .sec-h:first-child { margin-top: 16px; }
 .sec-h h2 { font-size: 1.25rem; letter-spacing: -.035em; }
 .sec-h .more { min-height: 44px; color: var(--muted); flex: none; font-size: .875rem; }
 .pick { margin-top: 0; border-radius: 18px; }
@@ -801,13 +871,14 @@ body.viewonly .detail { padding-bottom: calc(40px + env(safe-area-inset-bottom, 
   bottom: var(--folio-bottom);
   width: calc(100% - 32px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
   height: 67px; padding: 4px 6px; gap: 2px;
-  background: var(--clear-glass-fill);
-  border: 1px solid rgb(161 171 195 / .45);
-  -webkit-backdrop-filter: var(--clear-glass-blur);
-  backdrop-filter: var(--clear-glass-blur);
-  box-shadow: var(--clear-glass-shadow);
+  background: linear-gradient(157deg, rgb(255 255 255 / .42), rgb(255 255 255 / .13) 43%, rgb(219 229 252 / .16) 76%, rgb(255 255 255 / .31)), rgb(255 255 255 / .06);
+  border: 1px solid rgb(161 171 195 / .4);
+  -webkit-backdrop-filter: blur(6px) saturate(1.24);
+  backdrop-filter: blur(6px) saturate(1.24);
+  box-shadow: inset 1px 1px 1px rgb(255 255 255 / .86), inset -1px -1px 1px rgb(255 255 255 / .44),
+    0 2px 8px rgb(34 39 54 / .14), 0 8px 20px rgb(34 39 54 / .09);
 }
-.tabbar.refracts { backdrop-filter: blur(7px) url("#hohoTabLens"); }
+.tabbar.refracts { backdrop-filter: blur(3.5px) saturate(1.2) url("#hohoTabLens"); }
 .tab {
   align-content: center; min-height: 55px; gap: 0; padding: 2px 0;
   color: #191b22; border-radius: 36px; font-size: .7rem; font-weight: 680;
@@ -957,9 +1028,9 @@ body.viewonly .detail { padding-bottom: calc(40px + env(safe-area-inset-bottom, 
 .floatbar .circle, .lt-back .circle {
   color: #111318;
   border: 1px solid rgb(255 255 255 / .49);
-  background: rgb(249 251 255 / .46);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  background: var(--round-glass-tint);
+  -webkit-backdrop-filter: var(--round-glass-blur);
+  backdrop-filter: var(--round-glass-blur);
   box-shadow: 0 2px 6px rgb(20 23 32 / .18);
 }
 .lt-back .circle { border-color: rgb(171 178 197 / .4); }
@@ -986,15 +1057,39 @@ body.viewonly .detail { padding-bottom: calc(40px + env(safe-area-inset-bottom, 
 .cookbar .btn { height: auto; min-height: 46px; padding: 8px 19px; white-space: normal; }
 .d-h { margin: 28px 0 6px; }
 .d-h h2 { font-size: 1.28rem; }
-.inglist li { gap: 8px; padding: 12px 0; }
-.inglist .amt { flex: 0 1 auto; max-width: 45%; }
-.inglist .nm { min-width: 0; overflow-wrap: anywhere; }
-.ing-substitute { display: inline-block; margin-inline-start: 5px; color: #35634d; font-size: 13px; line-height: 1.4; }
+.inglist li { align-items: flex-start; gap: 8px; padding: 12px 0; }
+.inglist .amt { flex: 0 1 auto; max-width: 45%; line-height: 1.5; overflow-wrap: anywhere; }
+.inglist .nm {
+  display: flex; flex: 1; flex-wrap: wrap; align-items: center;
+  gap: 2px 7px; min-width: 0; line-height: 1.5; overflow-wrap: anywhere;
+}
+.ing-name { min-width: 0; }
+.ing-have { color: var(--accent); font-size: .85em; font-weight: 700; line-height: 1; }
+.ing-substitute { min-width: 0; color: #35634d; font-size: 13px; line-height: 1.35; }
 .inglist li.staple .nm { color: var(--fg); }
-.needtag { background: transparent; padding-inline: 0; margin-left: 7px; }
-.stepper { padding: 0; }
-.stepper button { width: 44px; height: 44px; border: 1px solid var(--line); }
-.stepper span { min-width: 52px; }
+.needtag { flex: none; background: transparent; padding: 0; margin: 0; line-height: 1.35; }
+.stepper { position: relative; padding: 0; background: transparent; }
+.stepper::before {
+  content: ""; position: absolute; inset: 6px 7px;
+  border-radius: inherit; background: var(--group); pointer-events: none;
+}
+.stepper button { --glass-inset: 6px; width: 44px; height: 44px; }
+.stepper button:disabled { opacity: .46; cursor: default; }
+.stepper span { position: relative; min-width: 52px; }
+:is(.stepper button, .remove-btn) {
+  position: relative; border: 0; background: transparent; color: #111318;
+}
+:is(.stepper button, .remove-btn)::before {
+  content: ""; position: absolute; inset: var(--glass-inset, 0);
+  border-radius: 50%; border: 1px solid rgb(161 170 190 / .37);
+  background: linear-gradient(145deg, rgb(255 255 255 / .72), rgb(226 233 246 / .26)), var(--round-glass-tint);
+  -webkit-backdrop-filter: var(--round-glass-blur);
+  backdrop-filter: var(--round-glass-blur);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .85), 0 1px 3px rgb(20 23 32 / .10);
+  pointer-events: none;
+}
+:is(.stepper button, .remove-btn) svg { position: relative; }
+:is(.stepper button, .remove-btn):active:not(:disabled)::before { background: #e8ebf2; }
 .steps li { grid-template-columns: 33px minmax(0, 1fr); gap: 12px; line-height: 1.66; padding-block: 14px; }
 .steps .no { color: var(--muted); font-size: 1.7rem; padding-top: 2px; }
 
@@ -1135,6 +1230,9 @@ body.viewonly .detail { padding-bottom: calc(40px + env(safe-area-inset-bottom, 
     background: #f4f4f7; -webkit-backdrop-filter: none; backdrop-filter: none;
   }
   .hero-home .search { background: #303442; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :is(.stepper button, .remove-btn)::before {
+    background: #f4f4f7; -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .spin, .is-loading::before { animation: none; }
@@ -1191,7 +1289,7 @@ body.viewonly .detail { padding-bottom: calc(40px + env(safe-area-inset-bottom, 
 .hero-home .magnet { height: 30px; font-size: 13px; padding: 0 2px 0 11px; }
 .hero-home .magnet button { min-width: 26px; min-height: 30px; }
 .hero-home .magnet button svg { width: 11px; height: 11px; }
-.home-content > .sec-h:first-child { margin-top: 30px; }
+.home-content > .sec-h:first-of-type { margin-top: 30px; }
 .ai-card.suggestion { padding-top: 26px; }
 .hero-home .magnet { font-weight: 450; }
 .hero-home .hero-top p { margin-top: 14px; }
@@ -1299,7 +1397,8 @@ html.cooking, html.cooking body { overflow: hidden; }
 .cook-side-h span { flex: 1; font-size: 13px; color: rgb(255 255 255 / .5); }
 .cook-ings { list-style: none; margin: 0; padding: 0; }
 .cook-ings li { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--list-line); font-size: 17px; line-height: 1.35; }
-.cook-ings .amt { color: rgb(255 255 255 / .6); white-space: nowrap; }
+.cook-ings li > span { min-width: 0; overflow-wrap: anywhere; }
+.cook-ings .amt { max-width: 45%; color: rgb(255 255 255 / .6); text-align: right; }
 @media (orientation: landscape) and (max-height: 600px) {
   .cook { padding-top: max(6px, env(safe-area-inset-top, 0px)); }
   .cook.has-ings { grid-template-columns: minmax(0, 1fr) minmax(220px, 32%); grid-template-areas: "top side" "bar side" "main side" "nav side"; column-gap: 28px; }
@@ -1323,20 +1422,22 @@ html.cooking, html.cooking body { overflow: hidden; }
   .cook-ings li { padding: 10px 0; font-size: 16px; }
 }
 /* 냉장고 탭 */
-.sec-h .fr-n { color: var(--muted); font-weight: 600; font-size: .84em; font-variant-numeric: tabular-nums; }
-.fr-lot-date { margin-inline-start: 7px; font-size: .75em; font-weight: 500; color: var(--muted); white-space: nowrap; }
+.sec-h .count-heading { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.count-heading .fr-n { color: var(--muted); font-weight: 600; font-size: .84em; line-height: 1; font-variant-numeric: tabular-nums; }
+.fr-lot-date { flex: none; font-size: .75em; font-weight: 500; line-height: 1.35; color: var(--muted); white-space: nowrap; }
 .fr-list { list-style: none; margin: 4px 0 0; padding: 0; }
 .fr-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 28px; align-items: center; gap: 8px; min-height: 52px; border-bottom: 1px solid var(--list-line); }
 .fr-row:last-child { border-bottom: 0; }
 .fr-name { font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fr-row .fr-name { display: flex; align-items: center; gap: 7px; }
+.fr-ingredient { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .fr-left { font-size: 13px; color: var(--muted); white-space: nowrap; }
 .fr-row.soon .fr-left { color: #B86A00; font-weight: 600; }
 .fr-row.over .fr-left { color: #C4352B; font-weight: 600; }
-/* ×는 동그라미 안에 (사진 × 버튼처럼), 손가락 닿는 범위는 넉넉하게 */
-.remove-btn { position: relative; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: rgb(118 118 128 / .12); color: var(--muted); display: grid; place-items: center; }
+/* Extend the target beyond the visible circle. */
+.remove-btn { width: 28px; height: 28px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
 .remove-btn::after { content: ""; position: absolute; inset: -8px; }
-.remove-btn svg { width: 11px; height: 11px; stroke-width: 2.2; }
-.remove-btn:active { background: rgb(118 118 128 / .22); }
+.remove-btn svg { width: 12px; height: 12px; stroke-width: 1.8; }
 .fr-note { margin: 12px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
 .fr-go { margin-top: 16px; height: 48px; }
 .scan-list { list-style: none; margin: 0; padding: 0; }
@@ -1387,7 +1488,7 @@ html.cooking, html.cooking body { overflow: hidden; }
   <defs>
     <filter id="hohoTabLens" filterUnits="userSpaceOnUse" x="0" y="0" color-interpolation-filters="sRGB">
       <feImage x="0" y="0" preserveAspectRatio="none" result="bezel"/>
-      <feDisplacementMap in="SourceGraphic" in2="bezel" scale="7" xChannelSelector="R" yChannelSelector="G"/>
+      <feDisplacementMap in="SourceGraphic" in2="bezel" scale="13" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
     <filter id="hohoRoundLens" filterUnits="userSpaceOnUse" x="0" y="0" width="42" height="42" color-interpolation-filters="sRGB">
       <feImage x="0" y="0" width="42" height="42" preserveAspectRatio="none" result="bezel"/>
@@ -1904,6 +2005,9 @@ function recipeRow(r, extra) {
     h('div', { class: 'info' }, h('div', { class: 't', text: r.title || '이름 없는 요리' }), extra || metaLine(r)));
 }
 function lt(title, sub, wordmark) { return h('header', { class: 'lt' }, h('div', null, h('h1', { class: wordmark ? 'wordmark' : null, text: title }), sub ? h('p', { text: sub }) : null)); }
+function countHeading(title, count) {
+  return h('h2', { class: 'count-heading' }, h('span', { text: title }), ' ', h('span', { class: 'fr-n', text: String(count) }));
+}
 function metaLine(r) {
   const parts = [r.category, r.servings ? r.servings + '인분' : '', r.minutes ? r.minutes + '분' : '', Array.isArray(r.cooked) && r.cooked.length ? r.cooked.length + '번 만듦' : '', r.example ? '예시' : ''].filter(Boolean);
   return h('div', { class: 'meta' }, h('span', { text: parts.join(' · ') }));
@@ -1977,7 +2081,7 @@ window.addEventListener('popstate', e => {
   if (!st.hs && S.tab === 'match') { keepScroll(); S.tab = 'fridge'; render(true); }
 });
 /* remember the last screen for a few hours, so coming back from a recipe site or a reload lands where you left */
-const BUILD = '12.09-20 · Glass 4.2';
+const BUILD = '12.10-01';
 const BOOK_WORDMARK = "Hohohaha's\nRecipe Book";
 /* a read-only copy for sharing carries its recipes and photos in window.HOHO_VIEW */
 const VIEW = window.HOHO_VIEW || null;
@@ -2468,7 +2572,7 @@ if (/Chrome\//.test(navigator.userAgent) && CSS.supports('backdrop-filter', 'url
     const { offsetWidth: width, offsetHeight: height } = glassTab;
     if (!width || !height || size === width + 'x' + height) return;
     size = width + 'x' + height;
-    const map = lensDisplacement(width, height, 10);
+    const map = lensDisplacement(width, height, 12);
     if (!map) return;
     for (const node of [filter, image]) {
       node.setAttribute('width', width);
@@ -2547,9 +2651,11 @@ function viewGate() {
 function syncTop() {
   const hero = S.gate ? null : document.querySelector('#view .hero-home, #view .detail .hero.has-info');
   const rect = hero?.getBoundingClientRect();
+  const homeContent = hero?.nextElementSibling;
+  const mediaBottom = homeContent?.classList.contains('home-content') ? homeContent.getBoundingClientRect().top : rect?.bottom;
   const inset = $('.status-edge').offsetHeight;
   const top = Math.max(1, 1 - window.scrollY);
-  const showingMedia = !!rect && rect.top <= top && rect.bottom > Math.max(1, inset);
+  const showingMedia = !!rect && rect.top <= top && mediaBottom > Math.max(1, inset);
   document.documentElement.classList.toggle('top-media', showingMedia);
   const theme = document.querySelector('meta[name="theme-color"]');
   const color = showingMedia ? '#16161a' : '#ffffff';
@@ -2577,7 +2683,9 @@ function render(navigated) {
   if (!navigated && key === 'me' && active === 'pantryTa') return;
   const activeVal = document.activeElement && document.activeElement.tagName === 'INPUT' ? document.activeElement.value : '';
   const node = S.detailId ? viewDetail() : ({ home: viewHome, recipes: viewRecipes, search: viewSearch, fridge: viewFridge, match: viewMatch, me: viewSettings, shop: viewShop }[S.tab])();
+  const animateNavigation = navigated && v.firstElementChild && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   v.replaceChildren(node);
+  if (animateNavigation) node.animate?.([{ opacity: .88 }, { opacity: 1 }], { duration: 150, easing: 'ease-out' });
   if (S.detailId) queuePhotoGlass();
   $('#tabbar').hidden = !!S.detailId;
   document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-current', !S.detailId && b.dataset.tab === (S.tab === 'search' ? 'recipes' : S.tab === 'match' ? 'fridge' : S.tab) ? 'page' : 'false'));
@@ -2621,7 +2729,8 @@ function viewHome() {
   const greet = window.HOHO_LOCAL_PREVIEW
     ? '미리보기 · 저장 내용은 임시예요'
     : canWrite() ? [...coupleName(), ' 맛있게 드세요!'] : ['집밥 기록', heartImg()];
-  const wrap = h('div', { class: 'screen home-content' });
+  const wrap = h('div', { class: 'screen home-content' },
+    h('span', { class: 'home-book-cover', 'aria-hidden': 'true' }));
 
   const inp = h('input', { id: 'askInput', type: 'text', placeholder: '냉장고에 뭐 있어요?', enterkeyhint: 'done', autocomplete: 'off' });
   const commit = () => { if (inp.value.trim()) { const v = inp.value; inp.value = ''; addTokens(v); } };
@@ -2674,7 +2783,7 @@ function viewHome() {
   if (featured) {
     const p = featured;
     const photos = Array.isArray(p.photos) ? p.photos : [];
-    wrap.append(h('div', { class: 'sec-h' }, h('h2', { text: '오늘의 추천' }), S.recipes.length > 1 ? h('button', { class: 'more', type: 'button', onclick: () => { S.pickN++; render(); } }, '다른 추천') : null));
+    wrap.append(h('div', { class: 'sec-h' }, h('h2', { text: '오늘의 메뉴' }), S.recipes.length > 1 ? h('button', { class: 'more', type: 'button', onclick: () => { S.pickN++; render(); } }, '다른 추천') : null));
     const caption = h('div', { class: 'pick-caption' },
       h('div', { class: 't', text: p.title || '이름 없는 요리' }), metaLine(p));
     let cover = null;
@@ -2896,14 +3005,14 @@ function viewFridge() {
   const list = fridgeLots.map(lot => ({ ...lot, left: shelfLeft(lot) })).sort((a, b) => a.left - b.left || a.at - b.at);
   const counts = new Map();
   for (const { name } of list) counts.set(norm(name), (counts.get(norm(name)) || 0) + 1);
-  wrap.append(h('div', { class: 'sec-h' }, h('h2', null, '재료 ', h('span', { class: 'fr-n', text: String(list.length) })),
+  wrap.append(h('div', { class: 'sec-h' }, countHeading('재료', list.length),
     h('button', { class: 'more', type: 'button', onclick: () => confirmSheet('냉장고 재료 ' + list.length + '건을 모두 뺄까요?', '모두 빼기', () => changeFridge([], fridgeLots.map(lot => lot.id))) }, '모두 빼기')));
   const date = new Intl.DateTimeFormat('ko-KR', { month: 'numeric', day: 'numeric' });
   wrap.append(h('ul', { class: 'fr-list' }, list.map(({ id, name, at, left }) => {
     const st = shelfText(left);
     const bought = counts.get(norm(name)) > 1 ? date.format(new Date(at)) + ' 추가' : '';
     return h('li', { class: 'fr-row ' + st.cls },
-      h('span', { class: 'fr-name' }, name, bought ? h('span', { class: 'fr-lot-date', text: bought }) : null),
+      h('span', { class: 'fr-name' }, h('span', { class: 'fr-ingredient', text: name }), bought ? h('span', { class: 'fr-lot-date', text: bought }) : null),
       h('span', { class: 'fr-left', text: st.text }),
       h('button', { class: 'remove-btn', type: 'button', 'aria-label': name + (bought ? ' ' + bought : '') + ' 빼기', onclick: () => changeFridge([], [id]) }, icon('x')));
   })));
@@ -2930,7 +3039,7 @@ function viewMatch() {
   wrap.append(loadingOr(() => {
     const rows = matchRows();
     if (!rows.length) return emptyState(S.recipes.length ? '이 재료가 들어간 레시피가 없어요' : '아직 기록된 레시피가 없어요', '홈에서 AI에게 새 요리를 추천받아 보세요.');
-    return h('div', null, h('div', { class: 'sec-h match-h' }, h('h2', null, '요리 ', h('span', { class: 'fr-n', text: String(rows.length) }))),
+    return h('div', null, h('div', { class: 'sec-h match-h' }, countHeading('요리', rows.length)),
       h('div', { class: 'rows' }, rows.map(({ r, s }) => matchRow(r, s))));
   }));
   return wrap;
@@ -3009,7 +3118,7 @@ function searchResults() {
     }
     const rows = sorted().filter(r => norm(r.title).includes(q) || ingNames(r).some(n => norm(n).includes(q) || (q.length >= 2 && same(n, S.q))) || norm(r.memo).includes(q));
     if (!rows.length) return emptyState('“' + S.q + '” 검색 결과가 없어요', '다른 요리 이름이나 재료를 입력해 보세요.');
-    return h('div', null, h('div', { class: 'sec-h' }, h('h2', null, '검색 결과 ', h('span', { class: 'fr-n', text: String(rows.length) }))), h('div', { class: 'rows' }, rows.map(r => recipeRow(r))));
+    return h('div', null, h('div', { class: 'sec-h' }, countHeading('검색 결과', rows.length)), h('div', { class: 'rows' }, rows.map(r => recipeRow(r))));
   });
 }
 
@@ -3184,7 +3293,7 @@ function viewShop() {
     h('span', { class: 'check', 'aria-hidden': 'true' }, icon('check')),
     h('span', { class: 'nm' }, h('b', { text: it.name }), it.amount ? h('span', { text: ' ' + it.amount }) : null),
     it.from ? h('span', { class: 'from', text: it.from }) : null);
-  if (todo.length) wrap.append(h('div', { class: 'sec-h' }, h('h2', null, '살 것 ', h('span', { class: 'fr-n', text: String(todo.length) }))),
+  if (todo.length) wrap.append(h('div', { class: 'sec-h' }, countHeading('살 것', todo.length)),
     h('div', { class: 'shoplist' }, todo.map(row)),
     h('button', { class: 'btn tonal block shopgo', type: 'button', onclick: () => coupangSheet(todo.filter(x => x.name)) }, '쿠팡에서 찾기', icon('out')));
   if (done.length) {
@@ -3273,7 +3382,8 @@ function viewDetail() {
       const replacements = INGREDIENT_SUBSTITUTES.get(norm(i.name));
       const substitute = (!st || st === 'need') && replacements?.map(name => available.get(name)).find(Boolean);
       return h('li', { class: st },
-        h('span', { class: 'nm' }, i.name,
+        h('span', { class: 'nm' }, h('span', { class: 'ing-name', text: i.name }),
+          st === 'have' ? h('span', { class: 'ing-have', 'aria-hidden': 'true', text: '✓' }) : null,
           st === 'need' || substitute ? h('span', { class: 'needtag', text: '필요' }) : null,
           substitute ? h('small', { class: 'ing-substitute', text: '(대체 ' + substitute + ')' }) : null),
         h('span', { class: 'amt', text: amt(i) }));
@@ -3458,11 +3568,8 @@ async function cardPhoto(r) {
   if (shown && shown.complete && shown.naturalWidth > 8) return shown;
   const p = Array.isArray(r.photos) && r.photos[0];
   if (!p) return null;
-  try {
-    let url = VIEW && VIEW.photos && VIEW.photos[p] || PH.full.get(p);
-    if (!url) { url = await call('getPhoto', p); PH.full.set(p, url); }
-    return await loadImg(url);
-  } catch (e) { return null; }
+  try { return await loadImg(await fullPhoto(p)); }
+  catch (e) { return null; }
 }
 function wrapLines(ctx, text, maxW, maxLines) {
   /* 낱말 단위로 줄을 바꾸고, 한 낱말이 너무 길 때만 글자 단위로 잘라요 */
@@ -3911,7 +4018,7 @@ function aiBlock() {
   const btns = h('div', { class: 'ai-btns' });
   if (S.sample) {
     if (S.ai.busy) btns.append(h('button', { class: 'btn stop', type: 'button', onclick: () => aiCtl?.abort() }, '멈추기'));
-    else btns.append(h('button', { class: 'btn tonal', type: 'button', onclick: askAI }, 'AI에게 추천받기'));
+    else btns.append(h('button', { class: 'btn tonal', type: 'button', onclick: askAI }, S.ai.items.length ? '다른 요리 추천받기' : 'AI에게 추천받기'));
   }
   btns.append(link, h('a', { class: 'btn', href: yt(S.fridge.slice(0, 3).join(' ') + ' 요리'), target: '_blank', rel: 'noopener noreferrer' }, '유튜브', icon('out')));
   box.append(btns);
@@ -3919,23 +4026,36 @@ function aiBlock() {
   for (const it of S.ai.items) box.append(aiCard(it));
   return box;
 }
-/* 홈 추천: 3가지를 한 번에 만들면 다 끝날 때까지 기다려야 해서 느려요.
-   종류를 나눠 1가지씩 동시에 부탁하고, 먼저 온 것부터 바로 보여 줘요. */
-const AI_SLOTS = ['한식', '양식', '일식 또는 중식'];
-function aiPrompt(slot) {
-  const mine = S.recipes.map(r => r.title).filter(Boolean).slice(0, 120);
+function aiPrompt(excluded) {
   return [
     '너는 한국 가정집 부엌을 돕는 요리 도우미야.',
     '냉장고에 있는 재료: ' + S.fridge.join(', '),
     S.staples ? '집에 항상 있어서 따로 살 필요 없는 재료와 양념: ' + PANTRY.join(', ') : '기본 양념도 따로 있다고 가정하지 마.',
-    mine.length ? '이미 레시피북에 있는 요리(추천하지 마): ' + mine.join(', ') : '',
-    '',
-    '위 재료를 최대한 많이 쓰고, 더 사야 할 재료는 적은 집밥 요리를 1가지만 추천해 줘. 종류: ' + slot + '.',
-    '분량은 2인분 기준, 재료 이름은 한국 마트에서 쓰는 이름으로 짧게.',
-    '오직 JSON 객체 하나로만 답해. 형식:',
-    '{"title":"요리 이름","category":"한식|일식|중식|양식|기타","minutes":20,"servings":2,"ingredients":[{"name":"계란","amount":"3개"}],"steps":["한 단계씩 짧은 문장"]}',
-    'steps는 6단계 이내로, 설명 없이 JSON만.',
-  ].join('\n');
+    excluded.length ? '이미 저장했거나 방금 추천한 요리(다시 추천하지 마): ' + excluded.slice(0, 120).join(', ') : '',
+    '냉장고 재료를 적어도 한 가지씩 사용하는 서로 다른 집밥을 최대 3가지 추천해 줘.',
+    '추가로 사야 할 재료가 없는 요리부터 고르고, 더 사야 한다면 가능하면 2가지 이내로 해 줘. 요리 종류는 실제로 만들기 쉬운 걸로 골라 줘.',
+    '분량은 2인분 기준. 재료 이름은 짧게 쓰고 손질 방법은 조리 단계에 적어 줘. 모든 조리 단계에 필요한 재료를 목록에 포함해 줘.',
+    '설명이나 마크다운 없이 이 JSON 형식으로만 답해. steps는 요리마다 4단계 이내로 써 줘.',
+    '{"recipes":[{"title":"요리 이름","category":"한식","minutes":20,"servings":2,"ingredients":[{"name":"계란","amount":"3개"}],"steps":["한 단계씩 짧은 문장"]}]}',
+  ].filter(Boolean).join('\n');
+}
+function rankAiSuggestions(out, fridge, excluded) {
+  const seen = new Set(excluded.map(norm));
+  const recipes = Array.isArray(out) ? out : (Array.isArray(out?.recipes) ? out.recipes : [out]);
+  const ranked = [];
+  for (const item of recipes) {
+    const key = typeof item?.title === 'string' ? norm(item.title) : '';
+    if (!key || seen.has(key)) continue;
+    const recipe = toPre(item, '');
+    if (!recipe?.steps) continue;
+    const ingredients = ingNames(recipe);
+    const uses = fridge.filter(name => ingredients.some(ingredient => same(name, ingredient))).length;
+    if (!uses) continue;
+    seen.add(key);
+    ranked.push({ recipe: { ...recipe, steps: recipe.steps.split('\n') }, uses, missing: scoreRecipe(recipe).missing.length });
+  }
+  return ranked.sort((a, b) => a.missing - b.missing || b.uses - a.uses ||
+    (a.recipe.minutes || Infinity) - (b.recipe.minutes || Infinity)).slice(0, 3).map(item => item.recipe);
 }
 function aiErrMsg(e) {
   const c = e && e.code;
@@ -3946,28 +4066,27 @@ function aiErrMsg(e) {
   return '추천을 받지 못했어요. 잠시 후 다시 해 주세요.';
 }
 async function askAI() {
-  if (!S.sample || S.ai.busy) return;
+  if (!S.sample || S.ai.busy || !S.fridge.length) return;
   const ctl = aiCtl = new AbortController();
-  const ai = S.ai = { busy: true, items: [], toks: S.fridge.slice(), status: '냉장고 재료로 새 요리를 찾는 중이에요…' };
+  const previous = S.ai.items;
+  const excluded = [...previous, ...S.recipes].map(r => r.title).filter(Boolean);
+  const ai = S.ai = { busy: true, items: previous, toks: S.fridge.slice(), status: '냉장고 재료로 새 요리를 찾는 중이에요…' };
   render();
-  let lastErr = null;
-  const one = async slot => {
-    try {
-      const out = await S.sample.json(aiPrompt(slot), { signal: ctl.signal, cache: false });
-      if (ctl.signal.aborted || S.ai !== ai) return;
-      const list = (Array.isArray(out) ? out : out && Array.isArray(out.recipes) ? out.recipes : [out]).filter(x => x && typeof x.title === 'string' && x.title.trim());
-      const it = list.find(x => !ai.items.some(y => y.title.trim() === x.title.trim()));
-      if (!it) return;
-      ai.items.push(it);
-      ai.status = ai.items.length < AI_SLOTS.length ? '다른 요리도 찾는 중이에요…' : '';
+  try {
+    const out = await S.sample.json(aiPrompt(excluded), { signal: ctl.signal, cache: false });
+    if (S.ai !== ai || ctl.signal.aborted) return;
+    const items = rankAiSuggestions(out, ai.toks, excluded);
+    if (items.length) ai.items = items;
+    ai.status = items.length ? '' : '냉장고 재료로 추천할 새 요리를 찾지 못했어요.';
+  } catch (e) {
+    if (S.ai === ai) ai.status = aiErrMsg(e);
+  } finally {
+    if (aiCtl === ctl) aiCtl = null;
+    if (S.ai === ai) {
+      ai.busy = false;
       if (S.tab === 'home' && !S.detailId) render();
-    } catch (e) { lastErr = e; }
-  };
-  await Promise.all(AI_SLOTS.map(one));
-  if (S.ai !== ai) return;
-  ai.status = ai.items.length ? '' : (lastErr ? aiErrMsg(lastErr) : '추천을 만들지 못했어요. 다시 눌러 주세요.');
-  ai.busy = false; if (aiCtl === ctl) aiCtl = null;
-  if (S.tab === 'home' && !S.detailId) render();
+    }
+  }
 }
 function aiCard(it, toks, sim) {
   toks = toks || S.ai.toks;
@@ -4372,22 +4491,80 @@ async function call(fn, ...args) {
 }
 const genId = () => 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
-/* photos: a small inline thumbnail per recipe, full image fetched on demand and kept for the visit */
+/* Photos appear from the recipe thumbnail while the full image is fetched or read from this browser. */
 const PH = { full: new Map(), thumb: new Map(), wait: new Map() };
 const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+const PHOTO_CACHE_NAME = 'hohohaha-photos-v1:' + API_URL;
+const PHOTO_CACHE_MAX = 24;
+const PHOTO_CACHE_MAX_LENGTH = 1024 * 1024;
+const PHOTO_CACHE_AGE = 7 * 24 * 60 * 60 * 1000;
+const THUMB_MAX_LENGTH = 48000; // Leave room below the Apps Script sheet cell limit.
+const PHOTO_DATA_URL = /^data:image\/[a-z0-9.+-]+;base64,/i;
+let photoStore;
+let photoWrites = Promise.resolve();
+
+function openPhotoStore() {
+  photoStore ??= Promise.resolve().then(() => window.caches?.open(PHOTO_CACHE_NAME)).catch(() => null);
+  return photoStore;
+}
+function photoCacheKey(id) {
+  return new URL('/__hohohaha_photo__/' + encodeURIComponent(id), location.href).href;
+}
+async function readStoredPhoto(id) {
+  try {
+    const cache = await openPhotoStore();
+    if (!cache) return null;
+    const key = photoCacheKey(id);
+    const entry = await cache.match(key);
+    if (!entry) return null;
+    if (Number(entry.headers.get('x-hoho-photo-expires')) > Date.now()) {
+      const url = await entry.text();
+      if (PHOTO_DATA_URL.test(url)) return url;
+    }
+    await cache.delete(key);
+  } catch (e) { /* Use Drive if browser storage is unavailable. */ }
+  return null;
+}
+function storePhoto(id, url) {
+  if (url.length > PHOTO_CACHE_MAX_LENGTH) return;
+  photoWrites = photoWrites.then(async () => {
+    const cache = await openPhotoStore();
+    if (!cache) return;
+    await cache.put(photoCacheKey(id), new Response(url, {
+      headers: { 'x-hoho-photo-expires': String(Date.now() + PHOTO_CACHE_AGE) },
+    }));
+    const keys = await cache.keys();
+    await Promise.all(keys.slice(0, Math.max(0, keys.length - PHOTO_CACHE_MAX)).map(key => cache.delete(key)));
+  }).catch(() => {});
+}
+function fullPhoto(id) {
+  const available = VIEW?.photos?.[id] || PH.full.get(id);
+  if (available) return Promise.resolve(available);
+  if (PH.wait.has(id)) return PH.wait.get(id);
+
+  const pending = (async () => {
+    const cached = await readStoredPhoto(id);
+    const url = cached || await call('getPhoto', id);
+    if (typeof url !== 'string' || !PHOTO_DATA_URL.test(url)) throw new Error('BAD_IMAGE');
+    PH.full.set(id, url);
+    if (!cached) storePhoto(id, url);
+    return url;
+  })().finally(() => PH.wait.delete(id));
+  PH.wait.set(id, pending);
+  return pending;
+}
 function setPhoto(img, id, thumbOnly) {
-  if (VIEW && VIEW.photos && VIEW.photos[id]) { img.src = VIEW.photos[id]; return; }
-  if (PH.full.has(id)) { img.src = PH.full.get(id); return; }
-  const t = PH.thumb.get(id);
-  img.src = t || BLANK;
-  if (thumbOnly && t) return;
-  let q = PH.wait.get(id);
-  if (q) { q.push(img); return; }
-  q = [img]; PH.wait.set(id, q);
-  call('getPhoto', id)
-    .then(url => { PH.full.set(id, url); q.forEach(el => { el.src = url; }); })
-    .catch(() => { q.forEach(el => { if (el.getAttribute('src') === BLANK) el.dispatchEvent(new Event('error')); }); })
-    .finally(() => PH.wait.delete(id));
+  const available = VIEW?.photos?.[id] || PH.full.get(id);
+  if (available) { img.src = available; return; }
+  const thumb = PH.thumb.get(id);
+  const placeholder = thumb || BLANK;
+  img.src = placeholder;
+  if (thumbOnly && thumb) return;
+  fullPhoto(id).then(url => {
+    if (img.getAttribute('src') === placeholder) img.src = url;
+  }, () => {
+    if (img.getAttribute('src') === BLANK) img.dispatchEvent(new Event('error'));
+  });
 }
 function imageJpeg(image, width, height, max, quality) {
   const scale = Math.min(1, max / Math.max(width, height));
@@ -4421,6 +4598,13 @@ async function scaled(blob, max, quality) {
     fr.readAsDataURL(blob);
   });
 }
+async function recipeThumbnail(blob) {
+  for (const [size, quality] of [[480, .72], [400, .69], [320, .7], [240, .66]]) {
+    const thumb = await scaled(blob, size, quality);
+    if (thumb.length <= THUMB_MAX_LENGTH && PHOTO_DATA_URL.test(thumb)) return thumb;
+  }
+  return '';
+}
 const assetsShim = {
   async upload(blob) {
     const full = await scaled(blob, 1280, 0.82);
@@ -4429,10 +4613,18 @@ const assetsShim = {
     try { id = await call('uploadPhoto', full); }
     catch (e) { throw { code: /TOO_LARGE/.test(e.message) ? 'too_large' : /BAD_IMAGE/.test(e.message) ? 'unsupported_type' : 'upstream_error' }; }
     PH.full.set(id, full);
-    try { PH.thumb.set(id, await scaled(blob, 320, 0.7)); } catch (e) {}
+    try { PH.thumb.set(id, await recipeThumbnail(blob)); } catch (e) {}
     return { id, url: full };
   },
-  delete(id) { PH.full.delete(id); return call('deletePhoto', id); },
+  async delete(id) {
+    const result = await call('deletePhoto', id);
+    await PH.wait.get(id)?.catch(() => {});
+    PH.full.delete(id);
+    PH.thumb.delete(id);
+    await photoWrites;
+    try { await (await openPhotoStore())?.delete(photoCacheKey(id)); } catch (e) {}
+    return result;
+  },
 };
 
 function localUpsert(id, data) {
@@ -4452,6 +4644,8 @@ const dbShim = {
         const cover = Array.isArray(data.photos) && data.photos[0];
         const body = Object.assign({}, data, { thumb: cover ? (PH.thumb.get(cover) || '') : '' });
         await call('saveRecipe', id, body);
+        const full = PH.full.get(cover);
+        if (full) storePhoto(cover, full);
         localUpsert(id, body);
       },
       async update(patch) {
