@@ -620,6 +620,10 @@ body.viewonly .detail { padding-bottom: calc(40px + env(safe-area-inset-bottom, 
 .hero-home:has(> .tag-bar) { --home-book-space: 24px; }
 .hero-top { align-items: flex-start; margin-bottom: clamp(42px, 13vw, 60px); }
 .hero-top:has(+ .ask) { margin-bottom: calc(clamp(30px, 9vw, 42px) - var(--home-search-lift)); }
+@media (max-width: 560px) and (orientation: portrait) {
+  .hero-home { padding-top: calc(22px + env(safe-area-inset-top, 0px)); --home-book-space: 35px; }
+  .hero-top:has(+ .ask) { margin-bottom: min(19px, calc(clamp(30px, 9vw, 42px) - var(--home-search-lift))); }
+}
 .home-snow {
   position: absolute;
   z-index: -1;
@@ -1068,12 +1072,12 @@ body.viewonly .detail { padding-bottom: calc(40px + env(safe-area-inset-bottom, 
 .ing-substitute { min-width: 0; color: #35634d; font-size: 13px; line-height: 1.35; }
 .inglist li.staple .nm { color: var(--fg); }
 .needtag { flex: none; background: transparent; padding: 0; margin: 0; line-height: 1.35; }
-.stepper { position: relative; padding: 0; background: transparent; }
+.stepper { --stepper-inset: 6px; position: relative; padding: 0; margin-inline-end: calc(-1 * var(--stepper-inset)); background: transparent; }
 .stepper::before {
   content: ""; position: absolute; inset: 6px 7px;
   border-radius: inherit; background: var(--group); pointer-events: none;
 }
-.stepper button { --glass-inset: 6px; width: 44px; height: 44px; }
+.stepper button { --glass-inset: var(--stepper-inset); width: 44px; height: 44px; }
 .stepper button:disabled { opacity: .46; cursor: default; }
 .stepper span { position: relative; min-width: 52px; }
 :is(.stepper button, .remove-btn) {
@@ -1390,12 +1394,12 @@ html.cooking, html.cooking body { overflow: hidden; }
 .cook-prev { background: rgb(255 255 255 / .1); color: #fff; }
 .cook-prev:disabled { opacity: .3; }
 .cook-next { background: #fff; color: #141416; }
-.cook-side { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2; max-height: 64vh; overflow-y: auto; background: #232327; border-radius: 22px 22px 0 0; padding: 4px max(20px, env(safe-area-inset-right, 0px)) max(20px, env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); transform: translateY(105%); transition: transform .26s ease; box-shadow: 0 -12px 40px rgb(0 0 0 / .35); }
+.cook-side { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2; max-height: 64vh; display: flex; flex-direction: column; overflow: hidden; background: #232327; border-radius: 22px 22px 0 0; padding: 4px max(20px, env(safe-area-inset-right, 0px)) max(20px, env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); transform: translateY(105%); transition: transform .26s ease; box-shadow: 0 -12px 40px rgb(0 0 0 / .35); }
 .cook-side.open { transform: none; }
-.cook-side-h { position: sticky; top: 0; display: flex; align-items: center; gap: 8px; height: 56px; background: inherit; }
+.cook-side-h { flex: none; display: flex; align-items: center; gap: 8px; height: 56px; }
 .cook-side-h b { font-size: 17px; }
 .cook-side-h span { flex: 1; font-size: 13px; color: rgb(255 255 255 / .5); }
-.cook-ings { list-style: none; margin: 0; padding: 0; }
+.cook-ings { list-style: none; margin: 0; padding: 0; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; }
 .cook-ings li { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--list-line); font-size: 17px; line-height: 1.35; }
 .cook-ings li > span { min-width: 0; overflow-wrap: anywhere; }
 .cook-ings .amt { max-width: 45%; color: rgb(255 255 255 / .6); text-align: right; }
@@ -1405,8 +1409,8 @@ html.cooking, html.cooking body { overflow: hidden; }
   .cook-top { height: 50px; }
   .cook.has-ings .cook-top { grid-template-columns: 44px minmax(0, 1fr) 0; }
   .cook-ingbtn { display: none; }
-  .cook-side { grid-area: side; position: static; transform: none; transition: none; max-height: none; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 0; box-shadow: none; background: transparent; border-left: 1px solid rgb(255 255 255 / .1); padding: 4px 0 max(12px, env(safe-area-inset-bottom, 0px)) 24px; }
-  .cook-side-h { flex: none; height: 50px; background: transparent; }
+  .cook-side { grid-area: side; position: static; transform: none; transition: none; max-height: none; min-height: 0; border-radius: 0; box-shadow: none; background: transparent; border-left: 1px solid rgb(255 255 255 / .1); padding: 4px 0 max(12px, env(safe-area-inset-bottom, 0px)) 24px; }
+  .cook-side-h { height: 50px; }
   .cook-side-x { display: none; }
   .cook-main { padding: 12px 18px; }
   .cook-step { max-width: min(85%, 520px); }
@@ -1418,7 +1422,6 @@ html.cooking, html.cooking body { overflow: hidden; }
   .cook-step.sm { font-size: 19px; }
   .cook-nav { padding: 8px 0 max(10px, env(safe-area-inset-bottom, 0px)); }
   .cook-nav button { height: 50px; }
-  .cook-ings { min-height: 0; overflow-y: auto; }
   .cook-ings li { padding: 10px 0; font-size: 16px; }
 }
 /* 냉장고 탭 */
@@ -2081,7 +2084,7 @@ window.addEventListener('popstate', e => {
   if (!st.hs && S.tab === 'match') { keepScroll(); S.tab = 'fridge'; render(true); }
 });
 /* remember the last screen for a few hours, so coming back from a recipe site or a reload lands where you left */
-const BUILD = '12.10-02';
+const BUILD = '12.11-02';
 const BOOK_WORDMARK = "Hohohaha's\nRecipe Book";
 /* a read-only copy for sharing carries its recipes and photos in window.HOHO_VIEW */
 const VIEW = window.HOHO_VIEW || null;
@@ -2274,10 +2277,10 @@ function renderShots() {
 }
 $('#i-file').addEventListener('change', e => {
   const max = imgMax();
+  const start = I.files.length;
   for (const f of Array.from(e.target.files || [])) { if (I.files.length >= max) { toast('사진은 ' + max + '장까지 올릴 수 있어요'); break; } I.files.push(f); I.urls.push(URL.createObjectURL(f)); }
   e.target.value = ''; resetPhotoResult(); resetGo(); renderShots();
-  const first = I.mode === 'photo' && I.files[0];
-  if (first) prepareAiImage(first, true).catch(() => {});
+  if (I.mode === 'photo') prepareAiImages(I.files.slice(start), true).catch(() => {});
 });
 function closeImporter() { I.ctl?.abort(); I.ctl = null; $('#i-shotsWrap').inert = false; $('#i-text').readOnly = false; $('#importer').close(); }
 $('#iCancel').addEventListener('click', closeImporter);
@@ -2378,9 +2381,9 @@ async function saveFound(btn) {
         if (I.ctl !== ctl) return;
         if (pre.savedPhotos[i]) continue;
         try {
-          const blob = await shrink(f);
-          if (I.ctl !== ctl) return;
-          const res = await S.assets.upload(blob, blob.type ? undefined : { type: 'image/jpeg' });
+          const assets = S.assets;
+          const res = await assets.upload(f);
+          if (I.ctl !== ctl) { assets.delete(res.id).catch(() => {}); return; }
           pre.savedPhotos[i] = res.id;
         } catch (e) {}
       }
@@ -3583,7 +3586,9 @@ function renderCook() {
     cookGo(e.clientX - box.left < box.width / 3 ? -1 : 1);
   });
   const old = document.querySelector('.cook');
+  const ingredientScroll = old?.querySelector('.cook-ings')?.scrollTop;
   if (old) old.replaceWith(node); else document.body.append(node);
+  if (ingredientScroll && side) side.querySelector('.cook-ings').scrollTop = ingredientScroll;
   if (old) node.focus({ preventScroll: true });
 }
 document.addEventListener('keydown', e => {
@@ -4225,7 +4230,7 @@ async function askSimilar(r) {
 }
 
 /* ---------- editor ---------- */
-const E = { rec: null, photos: [], fresh: [], removed: [], uploading: 0, cat: '한식' };
+const E = { rec: null, photos: [], fresh: [], removed: [], pendingPhotos: new Set(), cat: '한식' };
 function renderCatCtl() {
   const group = $('#f-cat');
   group.replaceChildren(...CATS.map(c => h('button', {
@@ -4270,7 +4275,7 @@ function ingRow(name, amount) {
 $('#addIng').addEventListener('click', () => { const r = ingRow(); $('#f-ings').append(r); r.querySelector('input').focus(); });
 function openEditor(rec, pre, file) {
   const src = rec || pre;
-  E.rec = rec; E.photos = rec && Array.isArray(rec.photos) ? rec.photos.slice() : []; E.fresh = []; E.removed = []; E.uploading = 0; E.session = (E.session || 0) + 1;
+  E.rec = rec; E.photos = rec && Array.isArray(rec.photos) ? rec.photos.slice() : []; E.fresh = []; E.removed = []; E.session = (E.session || 0) + 1;
   E.cat = src && CATS.includes(src.category) ? src.category : '한식';
   E.fromImport = !rec && !!pre;
   E.blobs = {}; E.catTouched = !!src;
@@ -4300,39 +4305,38 @@ function renderThumbs() {
     h('img', { src: blobUrl(id), alt: '' }),
     i === 0 ? h('span', { class: 'cover', text: '표지' }) : null,
     h('button', { class: 'x', type: 'button', 'aria-label': '사진 빼기', onclick: () => { E.photos.splice(i, 1); if (E.fresh.includes(id)) { E.fresh = E.fresh.filter(x => x !== id); S.assets?.delete(id).catch(() => {}); } else E.removed.push(id); renderThumbs(); } }, icon('x')))));
-  for (let i = 0; i < E.uploading; i++) box.append(h('div', { class: 'tb loading is-loading', text: '올리는 중…' }));
+  for (const url of E.pendingPhotos) {
+    box.append(h('div', { class: 'tb', 'aria-busy': 'true' },
+      h('img', { src: url, alt: '' }),
+      h('span', { class: 'cover', text: '올리는 중…' })));
+  }
   $('#photoHint').textContent = S.assets ? '' : '사진은 이 레시피북의 편집 권한이 있는 사람만 올릴 수 있어요.';
-}
-async function shrink(file) {
-  try {
-    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
-    const sc = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
-    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
-    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-    const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.84));
-    if (blob) return blob;
-  } catch (e) {}
-  return file;
 }
 $('#f-photo').addEventListener('change', e => { const files = Array.from(e.target.files || []); e.target.value = ''; uploadFiles(files); });
 async function uploadFiles(files) {
   if (!files.length || !S.assets) return;
-  const ses = E.session;
-  E.uploading += files.length; renderThumbs();
-  for (const f of files) {
+  const ses = E.session, assets = S.assets;
+  const pending = files.map(file => ({ file, url: URL.createObjectURL(file) }));
+  pending.forEach(({ url }) => E.pendingPhotos.add(url));
+  renderThumbs();
+  for (const { file, url } of pending) {
     if (E.session !== ses) return;
     try {
-      const blob = await shrink(f);
-      if (E.session !== ses) return;
-      const res = await S.assets.upload(blob, blob.type ? undefined : { type: 'image/jpeg' });
+      const res = await assets.upload(file);
       /* 그사이 폼을 닫았으면 이 사진은 새 레시피에 붙이지 않고 지워요 */
-      if (E.session !== ses) { try { await S.assets.delete(res.id); } catch (e) {} return; }
-      E.photos.push(res.id); E.fresh.push(res.id); E.blobs[res.id] = blob;
+      if (E.session !== ses) { assets.delete(res.id).catch(() => {}); return; }
+      E.photos.push(res.id); E.fresh.push(res.id); E.blobs[res.id] = file;
     } catch (err) {
       if (E.session !== ses) return;
       const c = err && err.code;
       toast(c === 'too_large' ? '사진이 너무 커요 (20MB 이하만 가능)' : c === 'unsupported_type' ? '이 사진 형식은 올릴 수 없어요. JPG나 PNG로 올려 주세요.' : c === 'quota_or_state' ? '사진 저장 공간이 가득 찼어요.' : '사진을 올리지 못했어요. 다시 해 주세요.');
-    } finally { if (E.session === ses) { E.uploading--; renderThumbs(); } }
+    } finally {
+      if (E.session === ses) {
+        E.pendingPhotos.delete(url);
+        URL.revokeObjectURL(url);
+        renderThumbs();
+      }
+    }
   }
 }
 let autoRun = 0;
@@ -4344,7 +4348,7 @@ async function autoFill() {
   /* 이름이 있으면 사진은 참고용 1장, 이름이 없으면 2장까지만 보내요 (사진이 많을수록 AI가 느려져요) */
   const imgs = E.photos.map(id => E.blobs[id]).filter(Boolean).slice(0, name ? 1 : 2);
   if (!name && (!imgs.length || !S.sample)) { toast(S.sample ? '요리 이름을 적거나 사진을 먼저 올려 주세요.' : '요리 이름을 먼저 적어 주세요.'); $('#f-title').focus(); return; }
-  if (E.uploading) { toast('사진을 올리는 중이에요. 잠시만 기다려 주세요.'); return; }
+  if (E.pendingPhotos.size) { toast('사진을 올리는 중이에요. 잠시만 기다려 주세요.'); return; }
   const ses = E.session, run = ++autoRun; /* 그사이 폼을 닫거나 새로 열면 이 결과는 버려요 */
   const prompt = (name ? [
     '요리 이름: ' + name.slice(0, 60),
@@ -4402,6 +4406,8 @@ $('#f-auto').addEventListener('click', autoFill);
 /* 폼이 닫히면 아직 올라오는 사진·자동 작성 결과는 이 폼 것이 아니에요 (늦게 온 사진은 지워요) */
 function resetEditorWork() {
   E.session = (E.session || 0) + 1;
+  for (const url of E.pendingPhotos) URL.revokeObjectURL(url);
+  E.pendingPhotos.clear();
   autoRun++;
   const auto = $('#f-auto');
   auto.disabled = false;
@@ -4414,7 +4420,7 @@ function formSnap() { return JSON.stringify([$('#f-title').value, $('#f-serv').v
 function discardEditor() { if (S.assets) E.fresh.forEach(id => S.assets.delete(id).catch(() => {})); E.fresh = []; closeEditor(); }
 function cancelEditor() {
   if (document.querySelector('.scrim')) { closeSheet(); return; }
-  if (!(E.fromImport || E.uploading || formSnap() !== E.snap)) { discardEditor(); return; }
+  if (!(E.fromImport || E.pendingPhotos.size || formSnap() !== E.snap)) { discardEditor(); return; }
   confirmSheet('아직 저장하지 않았어요. 그대로 닫을까요?', '저장 안 하고 닫기', discardEditor);
 }
 $('#eCancel').addEventListener('click', cancelEditor);
@@ -4425,7 +4431,7 @@ $('#eForm').addEventListener('submit', async e => {
   const fail = m => { err.textContent = m; toast(m); };
   const title = $('#f-title').value.trim();
   if (!title) { fail('요리 이름을 적어 주세요.'); $('#f-title').focus(); return; }
-  if (E.uploading) { fail('사진을 올리는 중이에요. 잠시만 기다려 주세요.'); return; }
+  if (E.pendingPhotos.size) { fail('사진을 올리는 중이에요. 잠시만 기다려 주세요.'); return; }
   if (!S.db) { fail('지금은 저장할 수 없어요. 페이지를 다시 열어 주세요.'); return; }
   const ingredients = Array.from($('#f-ings').children).map(row => { const [n, a] = row.querySelectorAll('input'); return { name: n.value.trim(), amount: a.value.trim() }; }).filter(i => i.name);
   const num = v => { const n = parseInt(v, 10); return Number.isFinite(n) && n > 0 ? n : null; };
@@ -4612,31 +4618,30 @@ function setPhoto(img, id, thumbOnly) {
     if (img.getAttribute('src') === BLANK) img.dispatchEvent(new Event('error'));
   });
 }
-function imageJpeg(image, width, height, max, quality) {
+function photoCanvas(image, max) {
+  const width = image.naturalWidth || image.width;
+  const height = image.naturalHeight || image.height;
   const scale = Math.min(1, max / Math.max(width, height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(width * scale));
   canvas.height = Math.max(1, Math.round(height * scale));
   canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL('image/jpeg', quality);
+  return canvas;
 }
-async function scaled(blob, max, quality) {
-  try {
-    const bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' });
-    try { return imageJpeg(bmp, bmp.width, bmp.height, max, quality); }
-    finally { bmp.close?.(); }
-  } catch (e) {}
+async function decodePhoto(blob) {
+  try { return await createImageBitmap(blob, { imageOrientation: 'from-image' }); } catch (e) {}
   // Some mobile browsers can decode a photo in <img> but not in createImageBitmap.
   const url = URL.createObjectURL(blob);
   try {
-    const img = await new Promise((resolve, reject) => {
+    return await new Promise((resolve, reject) => {
       const image = new Image();
       image.onload = () => resolve(image);
       image.onerror = reject;
       image.src = url;
     });
-    return imageJpeg(img, img.naturalWidth, img.naturalHeight, max, quality);
-  } catch (e) {} finally { URL.revokeObjectURL(url); }
+  } finally { URL.revokeObjectURL(url); }
+}
+function fileDataUrl(blob) {
   return new Promise((res, rej) => {
     const fr = new FileReader();
     fr.onload = () => res(String(fr.result));
@@ -4644,22 +4649,35 @@ async function scaled(blob, max, quality) {
     fr.readAsDataURL(blob);
   });
 }
-async function recipeThumbnail(blob) {
+async function scaled(blob, max, quality) {
+  try {
+    const image = await decodePhoto(blob);
+    try { return photoCanvas(image, max).toDataURL('image/jpeg', quality); }
+    finally { image.close?.(); }
+  } catch (e) { return fileDataUrl(blob); }
+}
+function recipeThumbnail(canvas) {
   for (const [size, quality] of [[480, .72], [400, .69], [320, .7], [240, .66]]) {
-    const thumb = await scaled(blob, size, quality);
+    const thumb = photoCanvas(canvas, size).toDataURL('image/jpeg', quality);
     if (thumb.length <= THUMB_MAX_LENGTH && PHOTO_DATA_URL.test(thumb)) return thumb;
   }
   return '';
 }
 const assetsShim = {
   async upload(blob) {
-    const full = await scaled(blob, 1280, 0.82);
+    let canvas, full;
+    try {
+      const image = await decodePhoto(blob);
+      try { canvas = photoCanvas(image, 1280); }
+      finally { image.close?.(); }
+      full = canvas.toDataURL('image/jpeg', .82);
+    } catch (e) { full = await fileDataUrl(blob); }
     if (!/^data:image\/(jpeg|png|webp|gif);base64,/.test(full)) throw { code: 'unsupported_type' };
     let id;
     try { id = await call('uploadPhoto', full); }
     catch (e) { throw { code: /TOO_LARGE/.test(e.message) ? 'too_large' : /BAD_IMAGE/.test(e.message) ? 'unsupported_type' : 'upstream_error' }; }
     PH.full.set(id, full);
-    try { PH.thumb.set(id, await recipeThumbnail(blob)); } catch (e) {}
+    try { if (canvas) PH.thumb.set(id, recipeThumbnail(canvas)); } catch (e) {}
     return { id, url: full };
   },
   async delete(id) {
@@ -4739,7 +4757,7 @@ function prepareAiImage(file, quick = false, text = false) {
   let image = cache.get(file);
   if (!image) {
     /* 영수증처럼 작은 글자를 읽어야 하는 사진은 더 크게 보내요 */
-    image = scaled(file, quick ? 1024 : text ? 2048 : 1280, quick ? .76 : text ? .85 : .8)
+    image = scaled(file, quick ? 896 : text ? 2048 : 1280, quick ? .76 : text ? .85 : .8)
       .then(data => {
         if (quick && !/^data:image\/(jpeg|png|webp|heic|heif);base64,/.test(data)) throw { code: 'image_rejected' };
         return data;
@@ -4749,6 +4767,15 @@ function prepareAiImage(file, quick = false, text = false) {
   }
   return image;
 }
+async function prepareAiImages(files, photo, text, signal) {
+  const images = [];
+  // Keep no more than two camera images decoding at once.
+  for (let i = 0; i < files.length && !signal?.aborted; i += 2) {
+    const batch = files.slice(i, i + 2);
+    images.push(...await Promise.all(batch.map(file => prepareAiImage(file, photo, text))));
+  }
+  return images;
+}
 const sampleShim = {
   async json(prompt, opts) {
     opts = opts || {};
@@ -4756,10 +4783,7 @@ const sampleShim = {
     const photo = opts.task === 'photo_identify', textPic = opts.task === 'receipt';
     if (sig?.aborted) throw { code: 'cancelled' };
     const files = Array.from(opts.images || []).slice(0, 4);
-    const imgs = [];
-    for (let i = 0; i < files.length && !sig?.aborted; i += 2) {
-      imgs.push(...await Promise.all(files.slice(i, i + 2).map(file => prepareAiImage(file, photo, textPic))));
-    }
+    const imgs = await prepareAiImages(files, photo, textPic, sig);
     if (sig?.aborted) throw { code: 'cancelled' };
     opts.onRequest?.();
     const text = await new Promise((resolve, reject) => {
