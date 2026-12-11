@@ -2084,7 +2084,7 @@ window.addEventListener('popstate', e => {
   if (!st.hs && S.tab === 'match') { keepScroll(); S.tab = 'fridge'; render(true); }
 });
 /* remember the last screen for a few hours, so coming back from a recipe site or a reload lands where you left */
-const BUILD = '12.11-02';
+const BUILD = '12.11-03';
 const BOOK_WORDMARK = "Hohohaha's\nRecipe Book";
 /* a read-only copy for sharing carries its recipes and photos in window.HOHO_VIEW */
 const VIEW = window.HOHO_VIEW || null;
@@ -2286,11 +2286,12 @@ function closeImporter() { I.ctl?.abort(); I.ctl = null; $('#i-shotsWrap').inert
 $('#iCancel').addEventListener('click', closeImporter);
 $('#importer').addEventListener('cancel', e => { e.preventDefault(); closeImporter(); });
 
-function useFound(pre) {
+function useFound(pre, fillPhotoDraft = false) {
   const files = I.files.slice();
-  $('#importer').close();
+  closeImporter();
   openEditor(null, pre, files);
-  toast('내용을 확인하고 저장해 주세요');
+  if (fillPhotoDraft) autoFill(true);
+  else toast('내용을 확인하고 저장해 주세요');
 }
 async function recipeByName(name, btn) {
   if ((!S.sample && !S.hasPublicRecipes) || !name || I.ctl) return;
@@ -2353,11 +2354,16 @@ async function draftFound(picks, signal) {
   if (picks.some(pre => !pre.ingredients.length || !pre.steps)) throw { code: 'invalid_recipe' };
 }
 async function saveFound(btn) {
-  if (I.ctl) return;
+  if (I.ctl || !$('#importer').open) return;
   const picks = I.found.filter((_, i) => I.sel.has(i));
   if (!picks.length) return;
   if (!canWrite()) { toast('이 레시피북을 고칠 권한이 없어요.'); return; }
   if (!S.sample && !S.hasPublicRecipes) { toast('자동 작성을 쓸 수 없어요. 직접 쓰기로 추가해 주세요.'); return; }
+  if (picks.length === 1 && !picks[0].saveId) {
+    const [pre] = picks;
+    useFound(pre, !pre.ingredients.length || !pre.steps);
+    return;
+  }
   const ctl = I.ctl = new AbortController();
   const files = I.files.slice();
   $('#i-shotsWrap').inert = true;
@@ -2371,7 +2377,6 @@ async function saveFound(btn) {
     await draftFound(picks, ctl.signal);
     if (I.ctl !== ctl) return;
     drafting = false;
-    if (picks.length === 1 && !picks[0].saveId) { useFound(picks[0]); return; }
     for (const pre of picks) {
       btn.textContent = '저장 중… (' + (done + 1) + '/' + picks.length + ')';
       const ref = S.db.collection('recipes').doc(pre.saveId);
@@ -4230,7 +4235,7 @@ async function askSimilar(r) {
 }
 
 /* ---------- editor ---------- */
-const E = { rec: null, photos: [], fresh: [], removed: [], pendingPhotos: new Set(), cat: '한식' };
+const E = { rec: null, photos: [], fresh: [], removed: [], pendingPhotos: new Set(), photoDraft: null, cat: '한식' };
 function renderCatCtl() {
   const group = $('#f-cat');
   group.replaceChildren(...CATS.map(c => h('button', {
@@ -4340,7 +4345,7 @@ async function uploadFiles(files) {
   }
 }
 let autoRun = 0;
-async function autoFill() {
+async function autoFill(fromPhoto = false) {
   if (!S.sample && !S.hasPublicRecipes) return;
   const btn = $('#f-auto');
   const label = btn.querySelector('span');
@@ -4348,8 +4353,13 @@ async function autoFill() {
   /* 이름이 있으면 사진은 참고용 1장, 이름이 없으면 2장까지만 보내요 (사진이 많을수록 AI가 느려져요) */
   const imgs = E.photos.map(id => E.blobs[id]).filter(Boolean).slice(0, name ? 1 : 2);
   if (!name && (!imgs.length || !S.sample)) { toast(S.sample ? '요리 이름을 적거나 사진을 먼저 올려 주세요.' : '요리 이름을 먼저 적어 주세요.'); $('#f-title').focus(); return; }
-  if (E.pendingPhotos.size) { toast('사진을 올리는 중이에요. 잠시만 기다려 주세요.'); return; }
+  if (!fromPhoto && E.pendingPhotos.size) { toast('사진을 올리는 중이에요. 잠시만 기다려 주세요.'); return; }
   const ses = E.session, run = ++autoRun; /* 그사이 폼을 닫거나 새로 열면 이 결과는 버려요 */
+  const draft = fromPhoto ? new AbortController() : null;
+  if (draft) {
+    E.photoDraft = draft;
+    $('#eSave').disabled = true;
+  }
   const prompt = (name ? [
     '요리 이름: ' + name.slice(0, 60),
     imgs.length ? '첨부한 사진은 이 요리의 사진이야. 사진에 보이는 재료도 참고해.' : '',
@@ -4366,16 +4376,23 @@ async function autoFill() {
   ]).filter(Boolean).join('\n');
   btn.disabled = true; btn.classList.add('is-loading'); label.textContent = '작성 중…';
   try {
-    let pre = await publicDraft(name, E.cat);
-    if (E.session !== ses || $('#f-title').value.trim() !== name) return;
-    if (!pre && S.sample) {
-      if (imgs.length) label.textContent = '사진 준비 중…';
-      pre = toPre(await S.sample.json(prompt, {
-        images: imgs, cache: false, timeout: 55000, onRequest: () => { if (E.session === ses) label.textContent = '작성 중…'; },
-      }));
-      // With a photo alone, use the name identified by AI for a second, exact lookup.
-      if (!name && pre && E.session === ses && !$('#f-title').value.trim()) {
-        pre = await publicDraft(pre.title, pre.category) || pre;
+    let pre;
+    if (draft) {
+      // The dish name is already known. Drafting and the Drive upload can run together.
+      pre = { title: name, category: E.cat, ingredients: [], steps: '' };
+      await draftFound([pre], draft.signal);
+    } else {
+      pre = await publicDraft(name, E.cat);
+      if (E.session !== ses || $('#f-title').value.trim() !== name) return;
+      if (!pre && S.sample) {
+        if (imgs.length) label.textContent = '사진 준비 중…';
+        pre = toPre(await S.sample.json(prompt, {
+          images: imgs, cache: false, timeout: 55000, onRequest: () => { if (E.session === ses) label.textContent = '작성 중…'; },
+        }));
+        // With a photo alone, use the name identified by AI for a second, exact lookup.
+        if (!name && pre && E.session === ses && !$('#f-title').value.trim()) {
+          pre = await publicDraft(pre.title, pre.category) || pre;
+        }
       }
     }
     if (E.session !== ses || $('#f-title').value.trim() !== name) return;
@@ -4386,7 +4403,7 @@ async function autoFill() {
     if (!$('#f-min').value && pre.minutes) { $('#f-min').value = pre.minutes; filled++; }
     if (!E.catTouched) { E.cat = pre.category; renderCatCtl(); }
     const box = $('#f-ings');
-    const hasIng = Array.from(box.children).some(row => row.querySelector('input').value.trim());
+    const hasIng = Array.from(box.querySelectorAll('input')).some(input => input.value.trim());
     if (!hasIng && pre.ingredients.length) { box.replaceChildren(); pre.ingredients.forEach(i => box.append(ingRow(i.name, i.amount))); filled++; }
     if (!$('#f-steps').value.trim() && pre.steps) { $('#f-steps').value = pre.steps; autoGrow($('#f-steps')); filled++; }
     if (!$('#f-memo').value.trim() && pre.memo) { $('#f-memo').value = pre.memo; autoGrow($('#f-memo')); filled++; }
@@ -4399,13 +4416,24 @@ async function autoFill() {
     if (E.session !== ses) return;
     const c = e && e.code;
     toast(c === 'rate_limited' ? LIMIT_MSG : c === 'image_rejected' ? '이 사진은 읽을 수 없어요. 요리 이름을 적어 주세요.' : ['not_granted', 'sampling_disabled'].includes(c) ? '자동 작성을 쓸 수 없어요.' : '자동으로 작성하지 못했어요. 다시 해 주세요.');
-  } finally { if (run === autoRun) { btn.disabled = false; btn.classList.remove('is-loading'); label.textContent = '자동 작성'; } }
+  } finally {
+    if (draft && E.photoDraft === draft) {
+      E.photoDraft = null;
+      $('#eSave').disabled = false;
+    }
+    if (run === autoRun) { btn.disabled = false; btn.classList.remove('is-loading'); label.textContent = '자동 작성'; }
+  }
 }
 $('#f-auto').prepend(icon('wand'));
-$('#f-auto').addEventListener('click', autoFill);
+$('#f-auto').addEventListener('click', () => autoFill());
 /* 폼이 닫히면 아직 올라오는 사진·자동 작성 결과는 이 폼 것이 아니에요 (늦게 온 사진은 지워요) */
 function resetEditorWork() {
   E.session = (E.session || 0) + 1;
+  if (E.photoDraft) {
+    E.photoDraft.abort();
+    E.photoDraft = null;
+    $('#eSave').disabled = false;
+  }
   for (const url of E.pendingPhotos) URL.revokeObjectURL(url);
   E.pendingPhotos.clear();
   autoRun++;
@@ -4431,6 +4459,7 @@ $('#eForm').addEventListener('submit', async e => {
   const fail = m => { err.textContent = m; toast(m); };
   const title = $('#f-title').value.trim();
   if (!title) { fail('요리 이름을 적어 주세요.'); $('#f-title').focus(); return; }
+  if (E.photoDraft) return;
   if (E.pendingPhotos.size) { fail('사진을 올리는 중이에요. 잠시만 기다려 주세요.'); return; }
   if (!S.db) { fail('지금은 저장할 수 없어요. 페이지를 다시 열어 주세요.'); return; }
   const ingredients = Array.from($('#f-ings').children).map(row => { const [n, a] = row.querySelectorAll('input'); return { name: n.value.trim(), amount: a.value.trim() }; }).filter(i => i.name);
